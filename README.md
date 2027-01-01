@@ -44,6 +44,10 @@ Open **Enhancements → Compare models** to see the public and personal versions
 
 Make your own models or choose ones you have permission to use. Third-party models are for personal play at your own risk.
 
+## Build scenery or port the renderer
+
+The [Emerald world exporter](tools/emerald-world/README.md) builds maps, textures, props and lighting. Try the [two-draw mesh sample](tools/emerald-world/FORMAT.md) without a ROM to check a renderer port.
+
 ## Other games and platforms
 
 Classic plays Game Boy, Game Boy Color and Game Boy Advance games. You can [add new graphics to any GBA or GBC game](ios/Packages/README.md) by building support for it and a matching pack. I’ll add more over time. Anyone can [open a pull request](CONTRIBUTING.md) to share their own.
