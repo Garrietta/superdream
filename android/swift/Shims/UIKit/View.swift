@@ -130,7 +130,6 @@ public final class UIHingeInteraction: UIInteraction { public init(_ f: @escapin
   public var traitCollection: UITraitCollection { .current }
   open func traitCollectionDidChange(_ previous: UITraitCollection?) {}
   public var effectiveUserInterfaceLayoutDirection: UIUserInterfaceLayoutDirection { .leftToRight }
-  @discardableResult public func registerForTraitChanges<T: UIView>(_ t: [UITrait.Type], handler: @escaping @MainActor (T, UITraitCollection) -> Void) -> UITraitChangeRegistration { Registration() }
   open func draw(_ rect: CGRect) {}
   public func setNeedsDisplay() { layer.setNeedsDisplay() }
   public func setNeedsDisplay(_ r: CGRect) { layer.setNeedsDisplay() }
@@ -202,6 +201,10 @@ public final class UIHingeInteraction: UIInteraction { public init(_ f: @escapin
   public static func transition(with v: UIView, duration d: TimeInterval, options: AnimationOptions = [], animations f: (() -> Void)?, completion: ((Bool) -> Void)? = nil) { let t = CATransition(); t.duration = d; v.layer.add(t, forKey: "transition"); f?(); DispatchQueue.main.asyncAfter(deadline: .now() + d) { completion?(true) } }
 }
 
+// In extensions, because a generic method in a class table does not link here.
+extension UIView {
+  @discardableResult public func registerForTraitChanges<T: UIView>(_ t: [UITrait.Type], handler: @escaping @MainActor (T, UITraitCollection) -> Void) -> UITraitChangeRegistration { Registration() }
+}
 @preconcurrency @MainActor enum Animator {
   struct Context { let duration, delay: Double, options: UIView.AnimationOptions, spring: (CGFloat, CGFloat)? }
   static var current: Context?, enabled = true

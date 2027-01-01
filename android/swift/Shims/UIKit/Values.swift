@@ -222,7 +222,7 @@ public final class UIImage: NSObject, @unchecked Sendable {
   public func withConfiguration(_ c: SymbolConfiguration) -> UIImage { let i = copied(); i.config = config?.applying(c) ?? c; return i }
   public func applyingSymbolConfiguration(_ c: SymbolConfiguration) -> UIImage? { withConfiguration(c) }
   public func resizableImage(withCapInsets i: UIEdgeInsets, resizingMode: ResizingMode = .stretch) -> UIImage { let m = copied(); m.capInsets = i; return m }
-  public func pngData() -> Data? { nil }
+  public func pngData() -> Data? { cgImage?.pngData() }
   public func preparingForDisplay() -> UIImage? { self }
   public func draw(at p: CGPoint) { draw(in: CGRect(origin: p, size: size)) }
   public func draw(in r: CGRect) { draw(in: r, blendMode: .normal, alpha: 1) }

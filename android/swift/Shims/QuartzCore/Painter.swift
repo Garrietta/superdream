@@ -70,11 +70,13 @@ extension CALayer {
     c.saveGState(); defer { c.restoreGState() }; if !root { c.setAlpha(CGFloat(v.opacity)) }; if group { c.beginTransparencyLayer(auxiliaryInfo: nil) }
     paint(c, v)
     c.saveGState(); if masksToBounds { c.clip(cornered(v.bounds, v.corner, maskedCorners)) }
-    for k in kids { c.saveGState(); c.concatenate(k.toParent(t.map { k.now($0) } ?? k.model)); k.paintTree(c, at: t, root: false); c.restoreGState() }
+    c.concatenate(forChildren(v)); for k in kids { c.saveGState(); c.concatenate(k.toParent(t.map { k.now($0) } ?? k.model)); k.paintTree(c, at: t, root: false); c.restoreGState() }
     c.restoreGState()
     if let mask { c.setBlendMode(.destinationIn); c.beginTransparencyLayer(auxiliaryInfo: nil); c.concatenate(mask.toParent(t.map { mask.now($0) } ?? mask.model)); mask.paintTree(c, at: t, root: false); c.endTransparencyLayer() }
     if group { c.endTransparencyLayer() }
   }
+  /// What `sublayerTransform` does to the layers on this one, about its anchor.
+  package func forChildren(_ v: Values) -> CGAffineTransform { if CATransform3DIsIdentity(sublayerTransform) { return .identity }; let x = v.bounds.minX + v.bounds.width * v.anchor.x, y = v.bounds.minY + v.bounds.height * v.anchor.y; return CGAffineTransform(translationX: -x, y: -y).concatenating(CATransform3DGetAffineTransform(sublayerTransform)).concatenating(.init(translationX: x, y: y)) }
   package func toParent(_ v: Values) -> CGAffineTransform { CGAffineTransform(translationX: -v.bounds.minX - v.bounds.width * v.anchor.x, y: -v.bounds.minY - v.bounds.height * v.anchor.y).concatenating(CATransform3DGetAffineTransform(v.transform)).concatenating(.init(translationX: v.position.x, y: v.position.y)) }
   public func render(in c: CGContext) { paintTree(c, at: nil) }
   public func convert(_ r: CGRect, from l: CALayer?) -> CGRect { boxed(r) { convert($0, from: l) } }

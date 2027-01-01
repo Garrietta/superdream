@@ -6,7 +6,7 @@ prepare.py IOS OUT LIBS NATIVE
 The iPhone files stay as they are in Git. Copies get the few edits a compiler without Objective-C needs:
 #selector becomes a method reference, @objc goes, and the C library is imported by name.
 """
-import json, re, shutil, sys
+import json, os, re, sys, zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -17,14 +17,18 @@ CUT = {"Library/Library": "private let pearl", "Library/SaveBackup": "#if os(iOS
 EDITS = {
     "ContentStore.swift": [("info.st_size", "Int64(info.st_size)")],
     "ModelSource.swift": [("NSURLAuthenticationMethodServerTrust", '"NSURLAuthenticationMethodServerTrust"')],
-    "PackDownload.swift": [("NSURLAuthenticationMethodServerTrust", '"NSURLAuthenticationMethodServerTrust"')]
+    "SaveBackup.swift": [('return value.hasPrefix("/var/") || value.hasPrefix("/tmp/") ? "/private" + value : value', "return value")],
+    "PackDownload.swift": [('Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"', "ReverieFolders.console"), ("NSURLAuthenticationMethodServerTrust", '"NSURLAuthenticationMethodServerTrust"')]
         + [(f"{o}.allows{k}NetworkAccess = false", "") for o in ("request", "config") for k in ("Expensive", "Constrained")],
-    "DeckShell.swift": [("0x190e2d].map { value in", "0x190e2d].map { (value: Int) -> CGColor in")],
+    "InstalledContent.swift": [('Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""', "ReverieFolders.version")],
+    "Library.swift": [("public static func identify(_ data: Data) -> String {\n", "public static func identify(_ data: Data) -> String {\n#if REVERIE_TEST\n    if let s = ReverieShelf.standIn { return s }\n#endif\n"), ("    Insecure.SHA1.hash(data: data)", "    return Insecure.SHA1.hash(data: data)"), ('Bundle.main.bundleURL.appendingPathComponent(\n      "Hardware", isDirectory: true)', 'ReverieFolders.assets.appendingPathComponent("Hardware", isDirectory: true)')],
+    "DeckShell.swift": [("/rest.heic", "/rest.png"), ('".heic"', '".png"'), ("0x190e2d].map { value in", "0x190e2d].map { (value: Int) -> CGColor in")],
 }
 AHEAD = ("var ahead = radvisory(ra_offset: 0, ra_count: Int32(clamping: bytes))\n    _ = fcntl(fd, F_RDADVISE, &ahead)", "_ = posix_fadvise(fd, 0, off_t(bytes), POSIX_FADV_WILLNEED)\n")
 EDITS |= {
     "Region.swift": [AHEAD], "PackCache.swift": [AHEAD],
     "BerryBlenderHUD.swift": [(" as CTFont\n", ".ctFont\n")],
+    "App.swift": [("#if targetEnvironment(macCatalyst)\n        MacKeys.merge(&game.pad)\n      #endif", "ReveriePad.merge(&game.pad)")],
     "Market.swift": [("style.attributedTitle = AttributedString(\n        (step", "style.attributedTitle = NSAttributedString(\n        string: (step"),
                      ("attributes: AttributeContainer([.font: MartInk.digits(16)]))", "attributes: [.font: MartInk.digits(16)])")],
 }
@@ -72,6 +76,9 @@ def owner(code, at):
 def port(text, imports, name=""):
     for old, new in EDITS.get(name, []):
         assert old in text, (name, old); text = text.replace(old, new)
+    # A module called Darwin would mislead the packages that ask whether they run on a Mac.
+    text = re.sub(r"(?m)^(\s*)import Darwin$", r"\1import ReverieLibc", text)
+    text = re.sub(r"\bmmap\(", "mapFile(", text).replace("MAP_FAILED", "mapFailed")
     text = re.sub(r"\.st_([mca]tim)espec\b", r".st_\1", text)
     # Cells are made from their class, which needs an initializer that every subclass is known to have.
     text = text.replace("override init(style: UITableViewCell.CellStyle", "required init(style: UITableViewCell.CellStyle")
@@ -90,19 +97,24 @@ def port(text, imports, name=""):
     return line + text if not text.startswith("#") else line + "\n" + text
 
 
+WRITTEN = set()
+
+
 def write(path, text):
+    """Leaves files that did not change alone, so that the next build can reuse its work."""
+    WRITTEN.add(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists() or path.read_text() != text: path.write_text(text)
 
 
 def main():
     ios, out, libs, native = (Path(a).resolve() for a in sys.argv[1:5])
-    src = out / "Sources"; shutil.rmtree(src, ignore_errors=True)
+    src = out / "Sources"
     for d in sorted((HERE / "Shims").iterdir()):
         for f in sorted(d.glob("*.swift")): write(src / d.name / f.name, f.read_text())
     for name in ("Host", "Check"):
         for f in sorted((HERE / name).glob("*.swift")): write(src / ("Reverie" + name) / f.name, f.read_text())
-    libc = ["Darwin"]
+    libc = ["ReverieLibc"]
     for style in ("MetalCore", "Meadow"):
         for f in sorted((ios / "Rendering" / style).glob("*.swift")): write(src / style / f.name, port(f.read_text(), libc))
     web = libc + ["CartridgeCore", "FoundationNetworking"]
@@ -118,6 +130,9 @@ def main():
         write(src / "Emerald" / n, port(f.read_text(), libc + ["EmeraldC"], n))
     for f in sorted((HERE / "Game").glob("*.swift")): write(src / "Emerald" / f.name, f.read_text())
     for f in sorted((ios / "Import/GLB").glob("*.swift")): write(src / "ModelImport" / f.name, port(f.read_text(), libc))
+    # The pack list names the oldest console it is for.
+    version = re.search(r'APP_VERSION = "([\d.]+)"', (ios / "Console/build.py").read_text())[1]
+    write(src / "ReverieLibc/Version.swift", f'extension ReverieFolders {{ public static let console = "{version}" }}\n')
     core = ios / "Platform/Core"
     def module(name, *headers, link=""):
         write(src / name / "module.modulemap", f"module {name} [system] {{\n" + "".join(f'  header "{h}"\n' for h in headers) + (f'  link "{link}"\n' if link else "") + "  export *\n}\n")
@@ -128,6 +143,10 @@ def main():
     text = (HERE / "Package.swift").read_text()
     for k, v in {"CORE": core, "EMERALD": game / "Sources", "NATIVE": native}.items(): text = text.replace(f"@{k}@", str(v))
     write(out / "Package.swift", text)
+    for f in [f for f in src.rglob("*") if f.is_file() and f not in WRITTEN]: f.unlink()
+    # A fresh checkout gives every C header a new date, which would compile the whole game again. Date them by content.
+    for f in [*core.glob("*.h"), *(game / "Sources").glob("*.h"), *(ios / "Import/GLB").glob("*.h"), *(HERE.parent / "native").rglob("*.h"), *(HERE.parent / "gpu/include").glob("*.h"), *(libs / "plutovg/include").glob("*.h")]:
+        t = 1_500_000_000 + zlib.crc32(f.read_bytes()) % 200_000_000; os.utime(f, (t, t))
     print(sum(1 for _ in src.rglob("*.swift")), "Swift files in", out)
 
 

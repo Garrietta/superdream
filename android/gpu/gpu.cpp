@@ -10,7 +10,7 @@
 #define VK_USE_PLATFORM_ANDROID_KHR
 #include <android/log.h>
 #include <android/native_window.h>
-#define LOG(...) __android_log_print(ANDROID_LOG_INFO, "RvGPU", __VA_ARGS__)
+#define LOG(...) (__android_log_print(ANDROID_LOG_INFO, "Reverie", __VA_ARGS__), fprintf(stderr, __VA_ARGS__), fputc('\n', stderr))
 #else
 #define LOG(...) (fprintf(stderr, __VA_ARGS__), fputc('\n', stderr))
 #endif
@@ -350,6 +350,8 @@ extern "C" RvDevice *rvDeviceCreate(const void *shaders, size_t size, const char
 #if defined(__ANDROID__)
   want.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
 #endif
+  uint32_t offered = 0; vkEnumerateDeviceExtensionProperties(d->physical, nullptr, &offered, nullptr); std::vector<VkExtensionProperties> known(offered); vkEnumerateDeviceExtensionProperties(d->physical, nullptr, &offered, known.data());
+  for (auto *name : want) if (std::none_of(known.begin(), known.end(), [&](auto &e) { return !strcmp(e.extensionName, name); })) { lastError = std::string("This phone's graphics driver lacks ") + name; LOG("%s", lastError.c_str()); delete d; return nullptr; }
   float one = 1; VkDeviceQueueCreateInfo qc{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO}; qc.queueFamilyIndex = d->family; qc.queueCount = 1; qc.pQueuePriorities = &one;
   VkDeviceCreateInfo dc{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO}; dc.pNext = &f; dc.queueCreateInfoCount = 1; dc.pQueueCreateInfos = &qc;
   dc.enabledExtensionCount = uint32_t(want.size()); dc.ppEnabledExtensionNames = want.data();
@@ -866,8 +868,8 @@ static bool build(RvSurface *s) {
   auto *d = s->d; std::lock_guard<std::mutex> g(d->lock); s->drop();
   VkSurfaceCapabilitiesKHR cap; if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(d->physical, s->surface, &cap) != VK_SUCCESS || !cap.currentExtent.width) return false;
   uint32_t n = 0; vkGetPhysicalDeviceSurfaceFormatsKHR(d->physical, s->surface, &n, nullptr); std::vector<VkSurfaceFormatKHR> fs(n); vkGetPhysicalDeviceSurfaceFormatsKHR(d->physical, s->surface, &n, fs.data());
-  VkSurfaceFormatKHR pick = fs[0]; for (auto &f : fs) if (f.format == VK_FORMAT_R8G8B8A8_SRGB && f.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) { pick = f; break; }
-  s->format = pick.format; s->rvFormat = RvBGRA8UnormSrgb; s->size = cap.currentExtent;
+  VkSurfaceFormatKHR pick = fs[0]; for (auto &f : fs) if (f.format == VK_FORMAT_R8G8B8A8_UNORM && f.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) { pick = f; break; }
+  s->format = pick.format; s->rvFormat = RvBGRA8Unorm; s->size = cap.currentExtent;
   VkSwapchainCreateInfoKHR c{VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR}; c.surface = s->surface; c.minImageCount = std::max(cap.minImageCount, 3u); if (cap.maxImageCount) c.minImageCount = std::min(c.minImageCount, cap.maxImageCount);
   c.imageFormat = pick.format; c.imageColorSpace = pick.colorSpace; c.imageExtent = cap.currentExtent; c.imageArrayLayers = 1; c.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
   c.preTransform = cap.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR : cap.currentTransform; c.compositeAlpha = cap.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR ? VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR : VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR;

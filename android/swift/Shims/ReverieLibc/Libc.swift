@@ -30,9 +30,17 @@ extension ProcessInfo {
 }
 
 /// Where the app may keep files. The host sets this before anything else runs.
-public enum ReverieFolders { nonisolated(unsafe) public static var support = FileManager.default.temporaryDirectory.appendingPathComponent("Reverie", isDirectory: true) }
+public enum ReverieFolders {
+  /// Files that came with the app, and the app's own version.
+  nonisolated(unsafe) public static var assets = URL(fileURLWithPath: "."), version = "0"
+  nonisolated(unsafe) public static var support = FileManager.default.temporaryDirectory.appendingPathComponent("Reverie", isDirectory: true)
+}
 extension URL {
   public static var applicationSupportDirectory: URL { ReverieFolders.support }
   public func startAccessingSecurityScopedResource() -> Bool { false }
   public func stopAccessingSecurityScopedResource() {}
 }
+
+/// mmap as Apple declares it. Android's headers promise a pointer that is never nil, and hide MAP_FAILED.
+public let mapFailed = UnsafeMutableRawPointer(bitPattern: -1)
+public func mapFile(_ at: UnsafeMutableRawPointer?, _ length: Int, _ access: Int32, _ flags: Int32, _ file: Int32, _ offset: Int) -> UnsafeMutableRawPointer? { mmap(at, length, access, flags, file, off_t(offset)) }

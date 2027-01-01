@@ -39,7 +39,7 @@ public enum UIUserInterfaceIdiom: Int, Sendable { case unspecified = -1, phone, 
   open var prefersStatusBarHidden: Bool { false }; open var prefersHomeIndicatorAutoHidden: Bool { false }; open var preferredStatusBarStyle: UIStatusBarStyle { .default }; open var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { [] }; open var supportedInterfaceOrientations: UIInterfaceOrientationMask { .all }; open var shouldAutorotate: Bool { true }
   public func setNeedsStatusBarAppearanceUpdate() {}; public func setNeedsUpdateOfHomeIndicatorAutoHidden() {}; public func setNeedsUpdateOfScreenEdgesDeferringSystemGestures() {}
   public var title: String?, modalPresentationStyle = UIModalPresentationStyle.automatic, modalTransitionStyle = 0, isModalInPresentation = false, definesPresentationContext = false, overrideUserInterfaceStyle = UIUserInterfaceStyle.unspecified, additionalSafeAreaInsets = UIEdgeInsets.zero, preferredContentSize = CGSize.zero, edgesForExtendedLayout = UIRectEdge.all
-  public var traitCollection: UITraitCollection { .current }; @discardableResult public func registerForTraitChanges<T: UIViewController>(_ t: [UITrait.Type], handler: @escaping @MainActor (T, UITraitCollection) -> Void) -> Any { 0 }
+  public var traitCollection: UITraitCollection { .current };
   public private(set) var presentedViewController: UIViewController?, children = [UIViewController](); public private(set) weak var presentingViewController: UIViewController?, parent: UIViewController?; public private(set) lazy var presentationController: UIPresentationController? = UIPresentationController(self)
   /// The host shows alerts as Android dialogs.
   public static var showAlert: ((UIAlertController) -> Void)?
@@ -48,6 +48,7 @@ public enum UIUserInterfaceIdiom: Int, Sendable { case unspecified = -1, phone, 
   public func addChild(_ c: UIViewController) { children.append(c); c.parent = self }; public func removeFromParent() { parent?.children.removeAll { $0 === self }; parent = nil }; open func didMove(toParent p: UIViewController?) {}; open func willMove(toParent p: UIViewController?) {}
   open override var next: UIResponder? { viewIfLoaded?.superview }
 }
+extension UIViewController { @discardableResult public func registerForTraitChanges<T: UIViewController>(_ t: [UITrait.Type], handler: @escaping @MainActor (T, UITraitCollection) -> Void) -> Any { 0 } }
 public enum UIModalPresentationStyle: Int, Sendable { case fullScreen = 0, pageSheet, formSheet, currentContext, custom, overFullScreen, overCurrentContext, popover, none = -1, automatic = -2 }
 @preconcurrency @MainActor public protocol UIViewControllerTransitionCoordinator: AnyObject { func animate(alongsideTransition: ((Any) -> Void)?, completion: ((Any) -> Void)?) -> Bool }
 @preconcurrency @MainActor public final class UIPresentationController: NSObject { public let presentedViewController: UIViewController; public weak var delegate: UIAdaptivePresentationControllerDelegate?; init(_ c: UIViewController) { presentedViewController = c } }

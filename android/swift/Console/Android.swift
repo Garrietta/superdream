@@ -1,5 +1,5 @@
 // What the game asks of the console around it, for a phone that has no iPhone library screen.
-import Darwin
+import ReverieLibc
 import UIKit
 import simd
 
@@ -15,15 +15,20 @@ extension SaveBackup {
 }
 
 /// The host's door to the cartridge folder and the graphics pack store.
-@MainActor public enum ReverieShelf {
-  public static func open(_ packages: [GamePackage.Type]) { Library.recognizes = { d in packages.contains { $0.revision == d } }; Library.label = { d in packages.first { $0.revision == d }?.label } }
+public enum ReverieShelf {
+  #if REVERIE_TEST
+  /// Lets a free homebrew game take the cartridge's place in tests, where there is no cartridge.
+  nonisolated(unsafe) public static var standIn: String?
+  #endif
+  @MainActor public static func open(_ packages: [GamePackage.Type]) { let labels = Dictionary(uniqueKeysWithValues: packages.map { ($0.revision, $0.label) }); Library.recognizes = { labels[$0] != nil }; Library.label = { labels[$0] } }
   public static func games() throws -> [Cartridge] { try Library.entries() }
   public static func add(_ url: URL) throws -> Cartridge { try Library.importROM(url) }
-  public static func content(_ p: GamePackage.Type) throws -> URL? { try InstalledContent.validatedRoot(for: p.revision, storage: Library.directory) { try p.validate($0) } }
+  /// Checks every file the first time, so never on the main thread.
+  public static func content(_ p: GamePackage.Type, revision: String) throws -> URL? { try InstalledContent.validatedRoot(for: revision, storage: Library.directory) { try p.validate($0) } }
   /// Finds the current public pack, downloads what is missing and installs it. Reports bytes so far and in all.
-  public static func fetch(_ p: GamePackage.Type, progress: @escaping @Sendable (Int64, Int64) -> Void) async throws -> URL {
-    let revision = p.revision; guard let pack = try await PackCatalog.lookup(for: revision) else { throw PackCatalog.Failure.unavailable }
-    let all = pack.transferBytes, store = ContentStore(storage: Library.directory, assemble: p.artworkAssembly), temporary = Library.directory.appendingPathComponent("Incoming")
+  public static func fetch(_ p: GamePackage.Type, revision: String, assembly: ArtworkAssembly?, progress: @escaping @Sendable (Int64, Int64) -> Void) async throws -> URL {
+    guard let pack = try await PackCatalog.lookup(for: revision) else { throw PackCatalog.Failure.unavailable }
+    let all = pack.transferBytes, store = ContentStore(storage: Library.directory, assemble: assembly), temporary = Library.directory.appendingPathComponent("Incoming")
     try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
     return try await pack.install(in: store, for: revision, directory: temporary, protocolClass: nil, progress: { progress($0, all) }, validate: { try p.validate($0) })
   }

@@ -23,6 +23,17 @@ target_compile_definitions(reverie_vector PUBLIC PLUTOVG_BUILD_STATIC PRIVATE PL
 target_include_directories(reverie_vector PUBLIC ${LIBS}/plutovg/include ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${LIBS}/plutovg/source)
 set_target_properties(reverie_compression reverie_vector PROPERTIES C_STANDARD 11)
 
+add_library(reverie_models STATIC draco_missing.c)
+target_include_directories(reverie_models PRIVATE ${ROOT}/ios/Import/GLB)
+# Everything the Swift code links.
+add_custom_target(reverie_all DEPENDS reverie_core reverie_gpu reverie_vector reverie_compression reverie_models)
+if(ANDROID)
+  add_library(reverie_bridge STATIC ${ROOT}/android/host/bridge.cpp)
+  target_include_directories(reverie_bridge PRIVATE ${ROOT}/android/host)
+  set_target_properties(reverie_bridge PROPERTIES CXX_STANDARD 20)
+  add_dependencies(reverie_all reverie_bridge)
+endif()
+
 file(GLOB READERS CONFIGURE_DEPENDS ${ROOT}/ios/Packages/Emerald/Sources/*.c)
 if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
   list(FILTER READERS EXCLUDE REGEX "/Packs\\.c$")   # Written for ARM only

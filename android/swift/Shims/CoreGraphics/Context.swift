@@ -120,7 +120,10 @@ public final class CGContext: @unchecked Sendable {
   // MARK: Painting
   private func ink(_ c: OpaquePointer, _ v: SIMD4<Double>) { if bgra { plutovg_canvas_set_rgba(c, Float(v.x), Float(v.y), Float(v.z), Float(v.w)) } else { plutovg_canvas_set_rgba(c, Float(v.z), Float(v.y), Float(v.x), Float(v.w)) } }
   /// Runs one drawing operation. Shadows, masks and the richer blend modes need it on a sheet of its own first.
+  /// How many drawing operations ran, so that an empty picture need not be kept.
+  package private(set) var operations = 0
   private func render(_ body: (OpaquePointer) -> Void) {
+    operations += 1
     let plain = state.blend.direct
     if state.shadow == nil, state.mask == nil, let plain {
       let c = top.canvas; plutovg_canvas_save(c); var m = matrix(state.ctm); plutovg_canvas_set_matrix(c, &m); plutovg_canvas_set_operator(c, plain); plutovg_canvas_set_opacity(c, Float(state.alpha)); body(c); plutovg_canvas_restore(c); return
@@ -177,6 +180,7 @@ public final class CGContext: @unchecked Sendable {
   public func stroke(_ r: CGRect, width: CGFloat) { let w = state.width; state.width = width; stroke(r); state.width = w }
   public func strokeEllipse(in r: CGRect) { draw(CGPath(ellipseIn: r, transform: nil), .stroke) }
   public func strokeLineSegments(between p: [CGPoint]) { let q = CGMutablePath(); for i in stride(from: 0, to: p.count - 1, by: 2) { q.move(to: p[i]); q.addLine(to: p[i + 1]) }; draw(q, .stroke) }
+  package var pixels: (UnsafeMutablePointer<UInt8>, Int) { (layers[0].data, layers[0].stride) }
   public func clear(_ r: CGRect) { let c = top.canvas; plutovg_canvas_save(c); var m = matrix(state.ctm); plutovg_canvas_set_matrix(c, &m); plutovg_canvas_set_operator(c, PLUTOVG_OPERATOR_CLEAR); plutovg_canvas_fill_rect(c, Float(r.minX), Float(r.minY), Float(r.width), Float(r.height)); plutovg_canvas_restore(c) }
 
   public func clip(using rule: CGPathFillRule = .winding) { clip(take(), rule) }

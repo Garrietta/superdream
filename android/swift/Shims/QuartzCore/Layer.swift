@@ -69,6 +69,8 @@ open class CALayer: NSObject, @unchecked Sendable {
     }
   }
   package var model = Values()
+  /// What the compositor remembers about this layer.
+  package var shown: LayerPicture?
   /// Raised by anything that changes the picture, so idle frames cost nothing.
   nonisolated(unsafe) package static var changes = 0
   /// Raised when this layer must be drawn again, as opposed to moved.
@@ -203,6 +205,9 @@ public protocol CAMetalDrawable: MTLDrawable { var layer: CAMetalLayer { get } }
 public final class CAMetalLayer: CALayer, @unchecked Sendable {
   public var device: MTLDevice? = ReverieGPU.shared, pixelFormat = MTLPixelFormat.bgra8Unorm, framebufferOnly = true, maximumDrawableCount = 3, presentsWithTransaction = false, allowsNextDrawableTimeout = true, colorspace: CGColorSpace?, displaySyncEnabled = true, wantsExtendedDynamicRangeContent = false
   public var drawableSize = CGSize.zero
+  public required init() { super.init(); isOpaque = true }
+  public override init(layer: Any) { super.init(layer: layer) }
+  public required init?(coder: NSCoder) { nil }
   public var preferredDevice: MTLDevice? { device }
   private final class Sheet: CAMetalDrawable { let texture: MTLTexture; unowned let layer: CAMetalLayer; var busy = false; init(_ t: MTLTexture, _ l: CAMetalLayer) { (texture, layer) = (t, l) }; func present(with c: MTLCommandBuffer) { layer.show(self) } }
   private var sheets = [Sheet](), turn = 0

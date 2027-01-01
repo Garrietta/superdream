@@ -220,7 +220,7 @@ def groups_from_swift(ios):
 def main(ios, out, only=None):
     ios, out = os.path.abspath(ios), os.path.abspath(out)
     os.makedirs(out, exist_ok=True)
-    files = [os.path.join(ios, f) for f in subprocess.run(["git", "ls-files", "*.metal"], cwd=ios, capture_output=True, text=True).stdout.split()]
+    files = [os.path.join(ios, f) for f in subprocess.run(["git", "ls-files", "*.metal"], cwd=ios, capture_output=True, text=True).stdout.split()] + [os.path.join(here, "compositor.metal")]
     # One set of shaders is compiled from a string at run time. Vulkan needs it ahead of time.
     for f in subprocess.run(["git", "grep", "-l", "makeLibrary(source:", "--", "*.swift"], cwd=ios, capture_output=True, text=True).stdout.split():
         code = open(os.path.join(ios, f)).read()

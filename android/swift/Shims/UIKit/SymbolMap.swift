@@ -44,6 +44,7 @@ let symbolMap: [String: UInt32] = [
   "birthday.cake.fill": 0xF00EB,  // cake-variant
   "bolt.fill": 0xF140B,  // lightning-bolt
   "bolt.slash.fill": 0xF140C,  // lightning-bolt-outline
+  "book": 0xF0B64,  // book-outline
   "book.closed": 0xF0B64,  // book-outline
   "book.closed.fill": 0xF00BA,  // book
   "book.fill": 0xF14F7,  // book-open-variant
@@ -127,6 +128,7 @@ let symbolMap: [String: UInt32] = [
   "gamecontroller.fill": 0xF0297,  // gamepad-variant
   "gear": 0xF0493,  // cog
   "gearshape.fill": 0xF0493,  // cog
+  "gift": 0xF02A1,  // gift-outline
   "gift.fill": 0xF0E44,  // gift
   "globe": 0xF01E7,  // earth
   "globe.americas.fill": 0xF01E7,  // earth
@@ -171,6 +173,7 @@ let symbolMap: [String: UInt32] = [
   "music.note": 0xF0387,  // music-note
   "newspaper.fill": 0xF0395,  // newspaper
   "nosign": 0xF073A,  // cancel
+  "opticaldisc": 0xF05EE,  // disc
   "paintbrush.fill": 0xF00E3,  // brush
   "paintbrush.pointed.fill": 0xF00E3,  // brush
   "paintpalette.fill": 0xF03D8,  // palette
@@ -181,7 +184,9 @@ let symbolMap: [String: UInt32] = [
   "person.crop.circle.fill": 0xF0009,  // account-circle
   "person.fill": 0xF0004,  // account
   "person.text.rectangle.fill": 0xF05D2,  // card-account-details
+  "phone": 0xF0DF0,  // phone-outline
   "phone.fill": 0xF03F2,  // phone
+  "photo": 0xF0976,  // image-outline
   "photo.fill": 0xF02E9,  // image
   "photo.on.rectangle": 0xF02F9,  // image-multiple
   "pills.fill": 0xF0402,  // pill
@@ -190,6 +195,7 @@ let symbolMap: [String: UInt32] = [
   "plus": 0xF0415,  // plus
   "plus.circle.fill": 0xF0417,  // plus-circle
   "plus.magnifyingglass": 0xF034B,  // magnify-plus
+  "power": 0xF0425,  // power
   "puzzlepiece.fill": 0xF0431,  // puzzle
   "questionmark": 0xF02D6,  // help
   "questionmark.circle.fill": 0xF02D7,  // help-circle
@@ -212,6 +218,7 @@ let symbolMap: [String: UInt32] = [
   "sparkles": 0xF0674,  // creation
   "speaker.slash.fill": 0xF0581,  // volume-off
   "speaker.wave.2.fill": 0xF057E,  // volume-high
+  "square": 0xF0763,  // square-outline
   "square.and.arrow.down": 0xF0120,  // tray-arrow-down
   "square.and.arrow.down.fill": 0xF0120,  // tray-arrow-down
   "square.and.arrow.up": 0xF0B93,  // export-variant
@@ -242,6 +249,7 @@ let symbolMap: [String: UInt32] = [
   "trash.fill": 0xF0A79,  // trash-can
   "tray.fill": 0xF0687,  // inbox
   "tree.fill": 0xF0531,  // tree
+  "triangle": 0xF0537,  // triangle-outline
   "triangle.fill": 0xF0536,  // triangle
   "trophy.fill": 0xF0538,  // trophy
   "tv.fill": 0xF0502,  // television
