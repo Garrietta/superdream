@@ -126,12 +126,20 @@ jobs:
           set -o pipefail
           mkdir -p /tmp/bin && printf '#!/bin/sh\nexec "$@"\n' > /tmp/bin/xcrun && chmod +x /tmp/bin/xcrun
           rom=$(PATH=/tmp/bin:$PATH bash setup sample | head -1)
-          /tmp/reverie/.build/debug/reverie-check /tmp/support /tmp/assets /tmp/out graphics "$rom" > /tmp/check.txt 2>&1 & pid=$!
+          /tmp/reverie/.build/debug/reverie-check /tmp/support /tmp/assets /tmp/out graphics play "$rom" > /tmp/check.txt 2>&1 & pid=$!
           for i in $(seq 1 84); do kill -0 $pid 2>/dev/null || break; sleep 10; done
           if kill -0 $pid 2>/dev/null; then   # Stuck. Say where.
             tail -c 6000 /tmp/check.txt; apt-get install -qy gdb >/dev/null 2>&1; timeout 240 gdb -p $pid -batch -ex "set debuginfod enabled off" -ex "bt 45" 2>&1 | cut -c1-260 | tail -60; kill -9 $pid; exit 1
           fi
           tail -250 /tmp/check.txt; wait $pid
+      # The renderer itself needs no cartridge: the scene that a game would describe is set by hand.
+      - name: Draw places of the 3D world
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -o pipefail
+          rom=$(PATH=/tmp/bin:$PATH bash setup sample | head -1)
+          timeout 1500 /tmp/reverie/.build/debug/reverie-check /tmp/support /tmp/assets /tmp/out world "$rom" 2>&1 | tail -120
       - name: Previews
         if: ${{ !cancelled() }}
         run: python3 android/swift/preview.py /tmp/out

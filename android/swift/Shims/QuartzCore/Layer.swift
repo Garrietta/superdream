@@ -23,6 +23,8 @@ extension CAAnimation: CAAction { public func run(forKey key: String, object: An
 public protocol CALayerDelegate: AnyObject { func display(_ layer: CALayer); func draw(_ layer: CALayer, in ctx: CGContext); func layoutSublayers(of layer: CALayer); func action(for layer: CALayer, forKey event: String) -> CAAction? }
 extension CALayerDelegate { public func display(_ layer: CALayer) {}; public func draw(_ layer: CALayer, in ctx: CGContext) {}; public func layoutSublayers(of layer: CALayer) {}; public func action(for layer: CALayer, forKey event: String) -> CAAction? { nil } }
 
+/// Whether two outlines are the same one. Views often set an equal path again on every frame.
+private func same(_ a: CGPath?, _ b: CGPath?) -> Bool { a === b && !(a is CGMutablePath) || a != nil && b != nil && a!.steps == b!.steps }
 open class CALayer: NSObject, @unchecked Sendable {
   /// Everything that can move. Kept together so that an animated copy is one assignment.
   package struct Values {
@@ -80,8 +82,8 @@ open class CALayer: NSObject, @unchecked Sendable {
 
   public var bounds: CGRect { get { model.bounds } set { if newValue == model.bounds { return }; let old = model.bounds.size; model.bounds = newValue; if old != newValue.size { touch(); setNeedsLayout(); if needsDisplayOnBoundsChange { setNeedsDisplay() } } else { move() } } }
   public var position: CGPoint { get { model.position } set { if newValue != model.position { model.position = newValue; move() } } }
-  public var anchorPoint: CGPoint { get { model.anchor } set { model.anchor = newValue; move() } }
-  public var zPosition: CGFloat { get { model.z } set { model.z = newValue; move() } }
+  public var anchorPoint: CGPoint { get { model.anchor } set { if newValue != model.anchor { model.anchor = newValue; move() } } }
+  public var zPosition: CGFloat { get { model.z } set { if newValue != model.z { model.z = newValue; move() } } }
   public var transform: CATransform3D { get { model.transform } set { if newValue != model.transform { model.transform = newValue; move() } } }
   public var sublayerTransform = CATransform3DIdentity { didSet { move() } }
   public func affineTransform() -> CGAffineTransform { CATransform3DGetAffineTransform(transform) }
@@ -92,25 +94,25 @@ open class CALayer: NSObject, @unchecked Sendable {
   }
   public var opacity: Float { get { model.opacity } set { if newValue != model.opacity { model.opacity = newValue; move() } } }
   public var isHidden = false { didSet { if isHidden != oldValue { move() } } }
-  public var masksToBounds = false { didSet { touch() } }
-  public var mask: CALayer? { didSet { oldValue?.superlayer = nil; mask?.superlayer = self; move() } }
+  public var masksToBounds = false { didSet { if masksToBounds != oldValue { touch() } } }
+  public var mask: CALayer? { didSet { if mask === oldValue { return }; oldValue?.superlayer = nil; mask?.superlayer = self; move() } }
   public var backgroundColor: CGColor? { get { model.background } set { if newValue != model.background { model.background = newValue; touch() } } }
   public var cornerRadius: CGFloat { get { model.corner } set { if newValue != model.corner { model.corner = newValue; touch() } } }
   public var cornerCurve = CALayerCornerCurve.circular
-  public var maskedCorners: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner] { didSet { touch() } }
+  public var maskedCorners: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner] { didSet { if maskedCorners != oldValue { touch() } } }
   public var borderWidth: CGFloat { get { model.border } set { if newValue != model.border { model.border = newValue; touch() } } }
   public var borderColor: CGColor? { get { model.borderColor } set { if newValue != model.borderColor { model.borderColor = newValue; touch() } } }
-  public var shadowColor: CGColor? { get { model.shadowColor } set { model.shadowColor = newValue; touch() } }
+  public var shadowColor: CGColor? { get { model.shadowColor } set { if newValue != model.shadowColor { model.shadowColor = newValue; touch() } } }
   public var shadowOpacity: Float { get { model.shadowOpacity } set { if newValue != model.shadowOpacity { model.shadowOpacity = newValue; touch() } } }
   public var shadowOffset: CGSize { get { model.shadowOffset } set { if newValue != model.shadowOffset { model.shadowOffset = newValue; touch() } } }
   public var shadowRadius: CGFloat { get { model.shadowRadius } set { if newValue != model.shadowRadius { model.shadowRadius = newValue; touch() } } }
-  public var shadowPath: CGPath? { get { model.shadowPath } set { model.shadowPath = newValue; touch() } }
-  public var contents: Any? { get { model.contents } set { model.contents = newValue; touch() } }
-  public var contentsGravity = CALayerContentsGravity.resize { didSet { touch() } }
+  public var shadowPath: CGPath? { get { model.shadowPath } set { if !same(newValue, model.shadowPath) { model.shadowPath = newValue?.settled; touch() } } }
+  public var contents: Any? { get { model.contents } set { if let a = newValue as? CGImage, let b = model.contents as? CGImage, a === b { return }; if newValue == nil, model.contents == nil { return }; model.contents = newValue; touch() } }
+  public var contentsGravity = CALayerContentsGravity.resize { didSet { if contentsGravity != oldValue { touch() } } }
   public var contentsScale: CGFloat = 1 { didSet { if contentsScale != oldValue { touch() } } }
-  public var contentsRect = CGRect(x: 0, y: 0, width: 1, height: 1) { didSet { touch() } }
+  public var contentsRect = CGRect(x: 0, y: 0, width: 1, height: 1) { didSet { if contentsRect != oldValue { touch() } } }
   public var contentsCenter = CGRect(x: 0, y: 0, width: 1, height: 1)
-  public var magnificationFilter = CALayerContentsFilter.linear { didSet { touch() } }
+  public var magnificationFilter = CALayerContentsFilter.linear { didSet { if magnificationFilter != oldValue { touch() } } }
   public var minificationFilter = CALayerContentsFilter.linear
   public var compositingFilter: Any?, filters: [Any]?, isOpaque = false, isGeometryFlipped = false, isDoubleSided = true, drawsAsynchronously = false, shouldRasterize = false, rasterizationScale: CGFloat = 1, allowsEdgeAntialiasing = false, allowsGroupOpacity = true
   public var needsDisplayOnBoundsChange = false, name: String?, actions: [String: CAAction]?, style: [AnyHashable: Any]?
@@ -181,25 +183,25 @@ open class CALayer: NSObject, @unchecked Sendable {
   public func setValue(_ v: Any?, forKeyPath k: String) { if let v = CAValue(v) { model.set(k, v); touch() } }
 }
 public class CAShapeLayer: CALayer, @unchecked Sendable {
-  public var path: CGPath? { get { model.path } set { model.path = newValue; touch() } }
-  public var fillColor: CGColor? { get { model.fill } set { model.fill = newValue; touch() } }
-  public var strokeColor: CGColor? { get { model.stroke } set { model.stroke = newValue; touch() } }
-  public var lineWidth: CGFloat { get { model.line } set { model.line = newValue; touch() } }
-  public var strokeStart: CGFloat { get { model.from } set { model.from = newValue; touch() } }
-  public var strokeEnd: CGFloat { get { model.to } set { model.to = newValue; touch() } }
-  public var lineDashPhase: CGFloat { get { model.dashPhase } set { model.dashPhase = newValue; touch() } }
-  public var lineDashPattern: [NSNumber]? { didSet { touch() } }
-  public var lineCap = CAShapeLayerLineCap.butt { didSet { touch() } }
-  public var lineJoin = CAShapeLayerLineJoin.miter { didSet { touch() } }
-  public var miterLimit: CGFloat = 10 { didSet { touch() } }
-  public var fillRule = CAShapeLayerFillRule.nonZero { didSet { touch() } }
+  public var path: CGPath? { get { model.path } set { if !same(newValue, model.path) { model.path = newValue?.settled; touch() } } }
+  public var fillColor: CGColor? { get { model.fill } set { if newValue != model.fill { model.fill = newValue; touch() } } }
+  public var strokeColor: CGColor? { get { model.stroke } set { if newValue != model.stroke { model.stroke = newValue; touch() } } }
+  public var lineWidth: CGFloat { get { model.line } set { if newValue != model.line { model.line = newValue; touch() } } }
+  public var strokeStart: CGFloat { get { model.from } set { if newValue != model.from { model.from = newValue; touch() } } }
+  public var strokeEnd: CGFloat { get { model.to } set { if newValue != model.to { model.to = newValue; touch() } } }
+  public var lineDashPhase: CGFloat { get { model.dashPhase } set { if newValue != model.dashPhase { model.dashPhase = newValue; touch() } } }
+  public var lineDashPattern: [NSNumber]? { didSet { if lineDashPattern != oldValue { touch() } } }
+  public var lineCap = CAShapeLayerLineCap.butt { didSet { if lineCap != oldValue { touch() } } }
+  public var lineJoin = CAShapeLayerLineJoin.miter { didSet { if lineJoin != oldValue { touch() } } }
+  public var miterLimit: CGFloat = 10 { didSet { if miterLimit != oldValue { touch() } } }
+  public var fillRule = CAShapeLayerFillRule.nonZero { didSet { if fillRule != oldValue { touch() } } }
 }
 public class CAGradientLayer: CALayer, @unchecked Sendable {
-  public var colors: [Any]? { get { model.colors } set { model.colors = newValue?.compactMap { $0 as? CGColor }; touch() } }
-  public var locations: [NSNumber]? { get { model.locations?.map { NSNumber(value: $0) } } set { model.locations = newValue?.map(\.doubleValue); touch() } }
-  public var startPoint: CGPoint { get { model.start } set { model.start = newValue; touch() } }
-  public var endPoint: CGPoint { get { model.end } set { model.end = newValue; touch() } }
-  public var type = CAGradientLayerType.axial { didSet { touch() } }
+  public var colors: [Any]? { get { model.colors } set { let c = newValue?.compactMap { $0 as? CGColor }; if c != model.colors { model.colors = c; touch() } } }
+  public var locations: [NSNumber]? { get { model.locations?.map { NSNumber(value: $0) } } set { let l = newValue?.map(\.doubleValue); if l != model.locations { model.locations = l; touch() } } }
+  public var startPoint: CGPoint { get { model.start } set { if newValue != model.start { model.start = newValue; touch() } } }
+  public var endPoint: CGPoint { get { model.end } set { if newValue != model.end { model.end = newValue; touch() } } }
+  public var type = CAGradientLayerType.axial { didSet { if type != oldValue { touch() } } }
 }
 public protocol CAMetalDrawable: MTLDrawable { var layer: CAMetalLayer { get } }
 public final class CAMetalLayer: CALayer, @unchecked Sendable {

@@ -8,7 +8,7 @@ public enum CGLineJoin: Int32, Sendable { case miter, round, bevel }
 public enum CGPathDrawingMode: Int32, Sendable { case fill, eoFill, stroke, fillStroke, eoFillStroke }
 
 public class CGPath: NSObject, @unchecked Sendable {
-  package enum Step { case move(CGPoint), line(CGPoint), curve(CGPoint, CGPoint, CGPoint), close }
+  package enum Step: Equatable { case move(CGPoint), line(CGPoint), curve(CGPoint, CGPoint, CGPoint), close }
   package fileprivate(set) var steps = [Step]()
   private var cached: OpaquePointer?, start = CGPoint.zero
   public fileprivate(set) var currentPoint = CGPoint.zero
@@ -18,6 +18,8 @@ public class CGPath: NSObject, @unchecked Sendable {
   public convenience init(ellipseIn r: CGRect, transform: UnsafePointer<CGAffineTransform>?) { self.init(); ellipse(r, transform?.pointee ?? .identity) }
   public convenience init(roundedRect r: CGRect, cornerWidth: CGFloat, cornerHeight: CGFloat, transform: UnsafePointer<CGAffineTransform>?) { self.init(); rounded(r, cornerWidth, cornerHeight, transform?.pointee ?? .identity) }
   public var isEmpty: Bool { steps.isEmpty }
+  /// A copy that later changes to this path do not reach. An unchangeable path is its own.
+  package var settled: CGPath { if !(self is CGMutablePath) { return self }; let p = CGPath(); p.steps = steps; p.currentPoint = currentPoint; p.start = start; return p }
 
   fileprivate func add(_ s: Step) { steps.append(s); if let c = cached { plutovg_path_destroy(c); cached = nil } }
   fileprivate func moveTo(_ p: CGPoint) { add(.move(p)); (start, currentPoint) = (p, p) }

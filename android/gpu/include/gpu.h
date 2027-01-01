@@ -24,6 +24,8 @@ const char *rvDeviceError(void);            // Why the last call returned NULL
 bool rvDeviceSamples(RvDevice *d, int count);
 void rvDeviceSaveCache(RvDevice *d);
 void rvDeviceWaitIdle(RvDevice *d);
+/// What the graphics processor spent on each kind of pass since the last call, per frame, slowest first.
+size_t rvDeviceTimes(RvDevice *d, double frames, char *out, size_t room);
 
 RvBuffer *rvBufferCreate(RvDevice *d, const void *bytes, size_t length);
 void *rvBufferContents(RvBuffer *b);

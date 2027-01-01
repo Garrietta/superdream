@@ -15,9 +15,12 @@ import RvGPU
   let window = UIWindow(frame: .zero)
   private var compositor: LayerCompositor?, surface: OpaquePointer?, density: CGFloat = 1, pixels = CGSize.zero, edges = UIEdgeInsets.zero, fold = CGRect.zero
   private var events = [[String: Any]](), text: UnsafeMutablePointer<CChar>?, game: (UIViewController & GameSession)?, alert: UIAlertController?
-  private var job: Task<Void, Never>?, ready: URL?, checked = false, said = -1.0
-  /// Frames drawn, for the log.
-  private var count = 0, since = 0.0, slowest = 0.0, late = 0
+  private var job: Task<Void, Never>?, checked = false, said = -1.0; private(set) var ready: URL?
+  /// For the log: frames drawn, and where their time went.
+  private var count = 0, since = 0.0, slowest = 0.0, late = 0, ticks = 0, spent = Spent()
+  private struct Spent { var game = 0.0, busy = 0.0, window = 0.0, interface = 0.0, pictures = 0 }
+  /// Frames a second at most. Twice as many are smoother, and warm the phone.
+  private var pace = 60.0, ran = -1.0
 
   func start(support: String, assets: String, version: String, validate: Bool) -> String? {
     ReverieFolders.support = URL(fileURLWithPath: support, isDirectory: true); ReverieFolders.assets = URL(fileURLWithPath: assets, isDirectory: true); ReverieFolders.version = version
@@ -59,13 +62,15 @@ import RvGPU
     window.hinge = f.insetBy(dx: f.width < 16 ? (f.width - 16) / 2 : 0, dy: f.height < 16 ? (f.height - 16) / 2 : 0)
   }
   func frame(_ now: Double, _ next: Double, _ rate: Double) -> Bool {
-    CADisplayLink.screenRate = rate; RunLoop.main.run(until: Date.distantPast); let begun = CACurrentMediaTime()
-    window.tick(now, next: next); defer { measure(now, CACurrentMediaTime() - begun) }
-    guard let surface, let compositor, compositor.needed(window.layer), let raw = rvSurfaceNext(surface) else { return false }
+    if rate > pace * 1.25, now - ran < 1 / pace - 0.5 / rate { return false }; ran = now; let rate = min(rate, pace)
+    CADisplayLink.screenRate = rate; let begun = CACurrentMediaTime(), work = processorTime(); RunLoop.main.run(until: Date.distantPast)
+    window.tick(now, next: now + 1 / rate); let told = CACurrentMediaTime(), worked = processorTime(); spent.game += told - begun; spent.busy += worked - work; ticks += 1; defer { measure(now, CACurrentMediaTime() - begun) }
+    guard let surface, let compositor, compositor.needed(window.layer), let raw = rvSurfaceNext(surface) else { return false }; let open = CACurrentMediaTime(); spent.window += open - told
     let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: Int(pixels.width), height: Int(pixels.height), mipmapped: false); d.usage = .renderTarget
     let target = MTLTexture(MTLCreateSystemDefaultDevice()!, raw, d)
-    compositor.draw(window.layer, into: target, scale: density, time: now) { rvCommandsPresent($0.raw, surface) }; count += 1; return true
+    compositor.draw(window.layer, into: target, scale: density, time: now) { rvCommandsPresent($0.raw, surface) }; count += 1; spent.interface += CACurrentMediaTime() - open; spent.pictures += compositor.drawnPictures; return true
   }
+  private func processorTime() -> Double { var t = timespec(); clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return Double(t.tv_sec) + Double(t.tv_nsec) / 1e9 }
   /// For tests: the window as it would look, into a picture.
   func picture() -> CGImage? {
     guard let gpu = MTLCreateSystemDefaultDevice() else { return nil }; if compositor == nil { compositor = LayerCompositor(gpu, format: .rgba8Unorm) }; guard let compositor else { return nil }
@@ -75,7 +80,10 @@ import RvGPU
   }
   private func measure(_ now: Double, _ took: Double) {
     slowest = max(slowest, took); if took > 1 / 50.0 { late += 1 }; if now - since < 10 { return }
-    if count > 0 { NSLog("%d frames in %.0f s, %d slow, longest %.0f ms, %d layer pictures", count, now - since, late, slowest * 1000, compositor?.drawnPictures ?? 0) }; (count, since, slowest, late) = (0, now, 0, 0)
+    if count > 0, since > 0, let gpu = MTLCreateSystemDefaultDevice() {
+      let n = Double(max(1, ticks)), k = 1000 / n; var text = [CChar](repeating: 0, count: 1200); rvDeviceTimes(gpu.raw, n, &text, text.count)
+      NSLog("%d frames in %.0f s, %d slow, longest %.0f ms. Each: game %.1f ms, %.1f of it waiting, window %.1f, interface %.1f with %d pictures in all. Heat %d. Graphics: %@", count, now - since, late, slowest * 1000, spent.game * k, (spent.game - spent.busy) * k, spent.window * k, spent.interface * k, spent.pictures, ProcessInfo.reportedThermalState.rawValue, String(cString: text))
+    }; (count, since, slowest, late, ticks, spent) = (0, now, 0, 0, 0, Spent())
   }
   func touch(_ id: Int, _ phase: Int, _ p: CGPoint, _ t: Double) { window.touch(id, phase, CGPoint(x: p.x / density, y: p.y / density), t) }
 
@@ -88,6 +96,8 @@ import RvGPU
     case "cancel": job?.cancel()
     case "play": play()
     case "leave": leave()
+    case "pace": pace = q["fps"] as? Double ?? Double(q["fps"] as? Int ?? 60); ReveriePicture.limit = q["full"] as? Bool == true ? 1e9 : 3.0e6
+    case "heat": ProcessInfo.reportedThermalState = .init(rawValue: min(3, q["level"] as? Int ?? 0)) ?? .nominal; ProcessInfo.reportedPowerSaving = q["saving"] as? Bool ?? false
     case "choose": if let a = alert, let i = q["index"] as? Int, a.actions.indices.contains(i) { alert = nil; a.choose(i) }
     default: break
     }

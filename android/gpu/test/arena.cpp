@@ -31,9 +31,10 @@ int main(int argc, char **argv) {
   const uint32_t W = 1280, H = 800, S = 2048;
   auto tex = [&](uint32_t type, uint32_t f, uint32_t w, uint32_t h, uint32_t s, uint32_t u, bool lazy) { RvTextureDesc q{type, f, w, h, 1, 1, 1, s, u, lazy}; return rvTextureCreate(d, &q); };
   RvTexture *out = tex(RvTex2D, RvBGRA8UnormSrgb, W, H, 1, RvUsageRead | RvUsageTarget, false), *ms = tex(RvTex2DMultisample, RvBGRA8UnormSrgb, W, H, 4, RvUsageTarget, true);
-  RvTexture *depth = tex(RvTex2DMultisample, RvDepth32Float, W, H, 4, RvUsageTarget, true), *shadow = tex(RvTex2D, RvDepth32Float, S, S, 1, RvUsageRead | RvUsageTarget, false);
+  const uint32_t sun = getenv("D16") ? RvDepth16 : RvDepth32Float;
+  RvTexture *depth = tex(RvTex2DMultisample, RvDepth32Float, W, H, 4, RvUsageTarget, true), *shadow = tex(RvTex2D, sun, S, S, 1, RvUsageRead | RvUsageTarget, false);
   RvConstant cut[] = {{0, 0, 1}, {1, 1, ~0u}}; RvPipelineDesc pd{}; pd.vertex = "fieldVertex"; pd.fragment = "shade"; pd.fragmentConstants = cut; pd.fragmentConstantCount = 2; pd.colorCount = 1; pd.samples = 4; pd.depthFormat = RvDepth32Float; pd.colors[0] = {RvBGRA8UnormSrgb, 15, false, 0, 0, 1, 0, 1, 0};
-  RvPipeline *shade = rvPipelineCreate(d, &pd); pd.fragment = "castShadow"; pd.colorCount = 0; pd.samples = 1; RvPipeline *cast = rvPipelineCreate(d, &pd); if (!shade || !cast) { fprintf(stderr, "FAILED %s\n", rvDeviceError()); return 1; }
+  RvPipeline *shade = rvPipelineCreate(d, &pd); pd.fragment = "castShadow"; pd.colorCount = 0; pd.samples = 1; pd.depthFormat = sun; RvPipeline *cast = rvPipelineCreate(d, &pd); if (!shade || !cast) { fprintf(stderr, "FAILED %s\n", rvDeviceError()); return 1; }
   V3 eye{num(6, 4.2f), num(7, 2.6f), num(8, 21.5f)}, at{num(9, 10.8f), num(10, 1.1f), num(11, 14.2f)}; float lens = num(12, 1.7f), aspect = float(W) / H, near = .1f, far = 200, time = num(13, 3);
   M proj{{{lens / aspect, 0, 0, 0}, {0, lens, 0, 0}, {0, 0, far / (near - far), near * far / (near - far)}, {0, 0, -1, 0}}};
   V3 o{10, 0, 15}; M ortho{{{2 / 17.f, 0, 0, 0}, {0, 2 / 14.f, 0, 0}, {0, 0, -1 / 40.f, 0}, {0, 0, 0, 1}}};

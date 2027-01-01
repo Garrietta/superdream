@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.CombinedVibration
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.provider.OpenableColumns
@@ -52,7 +53,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         super.onCreate(state)
         window.setDecorFitsSystemWindows(false)
         screen = SurfaceView(this).apply { holder.addCallback(this@MainActivity); isFocusable = true; isFocusableInTouchMode = true }
-        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share)
+        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share) { smooth = !smooth; pace() }
         setContentView(FrameLayout(this).apply { addView(screen, MATCH_PARENT, MATCH_PARENT); addView(home, MATCH_PARENT, MATCH_PARENT) })
         screen.setOnTouchListener { _, e -> touch(e); true }
         window.decorView.setOnApplyWindowInsetsListener { v, i -> v.post { edges() }; v.onApplyWindowInsets(i) }
@@ -68,7 +69,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private fun begin(assets: File, certificates: File, support: File) {
         val bad = Game.start(support.path, assets.path, cacheDir.path, certificates.path, Files.log(this).path, BuildConfig.VERSION_NAME)
         if (bad != null) { home.fail("This phone’s graphics can’t run Reverie. $bad"); return }
-        started = true; Game.active(visible); val h = screen.holder; if (h.surface.isValid) surfaceChanged(h, 0, screen.width, screen.height); edges(); ask("status")
+        started = true; Game.active(visible); pace(); power.addThermalStatusListener(mainExecutor, heat); val h = screen.holder; if (h.surface.isValid) surfaceChanged(h, 0, screen.width, screen.height); edges(); ask("status")
     }
 
     // The loop
@@ -145,9 +146,17 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     // Window
     override fun surfaceCreated(h: SurfaceHolder) {}
     override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, height: Int) { if (started && w > 0 && height > 0) {
-        display?.supportedModes?.maxOfOrNull { it.refreshRate }?.let { h.surface.setFrameRate(it, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT) }
+        rate(h.surface)
         Game.window(h.surface, w, height, resources.displayMetrics.density); edges()
     } }
+    /** 60 pictures a second keep the phone cool. Everything the screen can do is the player's choice. */
+    private fun rate(s: Surface) { if (!s.isValid) return; val top = display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 60f; s.setFrameRate(if (smooth) top else 60f, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }
+    private val settings by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
+    private var smooth: Boolean get() = settings.getBoolean("smooth", false); set(v) { settings.edit().putBoolean("smooth", v).apply() }
+    private fun pace() { ask("pace") { put("fps", if (smooth) 120 else 60); put("full", smooth) }; home.pace(smooth); if (screen.holder.surface.isValid) rate(screen.holder.surface) }
+    private val power by lazy { getSystemService(PowerManager::class.java) }
+    private val heat = PowerManager.OnThermalStatusChangedListener { warm(it) }
+    private fun warm(level: Int) = ask("heat") { put("level", level); put("saving", power.isPowerSaveMode) }
     override fun surfaceDestroyed(h: SurfaceHolder) { if (started) Game.window(null, 0, 0, 1f) }
     private fun edges() {
         if (!started) return; val i = window.decorView.rootWindowInsets ?: return; val c = i.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout())

@@ -64,6 +64,7 @@ struct Recording {   // What a finished command buffer hands to the next
 };
 
 struct RvDevice {
+  struct Time { double seconds = 0; uint32_t passes = 0, draws = 0; }; std::unordered_map<std::string, Time> times; std::mutex timesLock;
   VkInstance instance = VK_NULL_HANDLE;
   VkPhysicalDevice physical = VK_NULL_HANDLE;
   VkDevice device = VK_NULL_HANDLE;
@@ -116,6 +117,7 @@ struct RvTexture : Object {
 struct RvPipeline : Object {
   RvDevice *d; VkPipeline pipeline = VK_NULL_HANDLE; VkPipelineLayout layout = VK_NULL_HANDLE; VkDescriptorSetLayout set = VK_NULL_HANDLE;
   const Shader *vertex = nullptr, *fragment = nullptr;   // Compute uses vertex
+  std::string name;   // For the timings
   bool compute = false;
   ~RvPipeline() override {
     vkDestroyPipeline(d->device, pipeline, nullptr);
@@ -141,6 +143,8 @@ struct RvCommands : Object {
   std::vector<std::pair<RvTexture *, VkImageLayout>> targets;
   RvTexture *color0 = nullptr;
   RvSurface *present = nullptr; uint32_t image = 0;
+  // Two time stamps for each pass, after the two for the whole
+  struct Mark { std::string name; uint32_t at, draws; }; std::vector<Mark> marks; uint32_t stamps = 2; VkExtent2D size{}; bool timing = false;
   ~RvCommands() override {
     for (auto *o : used) release(o);
     vkResetCommandPool(d->device, pool, 0);
@@ -414,6 +418,7 @@ extern "C" void *rvBufferContents(RvBuffer *b) { return b->map; }
 extern "C" size_t rvBufferLength(RvBuffer *b) { return b->length; }
 
 // ---------------------------------------------------------------- command buffers
+static constexpr uint32_t stampCount = 128;
 static RvCommands *takeCommands(RvDevice *d) {   // Under the lock
   auto *c = new RvCommands; c->d = d; memset(c->slots, 0, sizeof c->slots);
   if (!d->idle.empty()) { auto &r = d->idle.back(); c->pool = r.pool; c->cmd = r.cmd; c->queries = r.queries; c->arena = std::move(r.arena); d->idle.pop_back(); return c; }
@@ -421,14 +426,14 @@ static RvCommands *takeCommands(RvDevice *d) {   // Under the lock
   vkCreateCommandPool(d->device, &p, nullptr, &c->pool);
   VkCommandBufferAllocateInfo a{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO}; a.commandPool = c->pool; a.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY; a.commandBufferCount = 1;
   vkAllocateCommandBuffers(d->device, &a, &c->cmd);
-  VkQueryPoolCreateInfo q{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO}; q.queryType = VK_QUERY_TYPE_TIMESTAMP; q.queryCount = 2;
+  VkQueryPoolCreateInfo q{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO}; q.queryType = VK_QUERY_TYPE_TIMESTAMP; q.queryCount = stampCount;
   vkCreateQueryPool(d->device, &q, nullptr, &c->queries);
   return c;
 }
 static void openCommands(RvCommands *c) {
   VkCommandBufferBeginInfo b{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO}; b.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
   vkBeginCommandBuffer(c->cmd, &b);
-  vkCmdResetQueryPool(c->cmd, c->queries, 0, 2);
+  vkCmdResetQueryPool(c->cmd, c->queries, 0, stampCount);
   vkCmdWriteTimestamp2(c->cmd, VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, c->queries, 0);
   c->open = true; c->complete = c->failed = false; c->present = nullptr;
 }
@@ -475,12 +480,29 @@ static void watch(RvDevice *d) {
     uint64_t t[2] = {}; bool timed = vkGetQueryPoolResults(d->device, c->queries, 0, 2, sizeof t, t, 8, VK_QUERY_RESULT_64_BIT) == VK_SUCCESS;
     double tick = d->props.limits.timestampPeriod * 1e-9, a = timed ? double(t[0]) * tick : 0, b = timed ? double(t[1]) * tick : 0;
     bool bad = r != VK_SUCCESS || c->failed; c->failed = bad;
+    if (timed && !bad && c->marks.size()) {
+      uint64_t all[stampCount] = {}; if (vkGetQueryPoolResults(d->device, c->queries, 0, c->stamps, c->stamps * 8, all, 8, VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+        std::lock_guard<std::mutex> k(d->timesLock); for (auto &m : c->marks) if (all[m.at + 1] > all[m.at]) { auto &x = d->times[m.name]; x.seconds += double(all[m.at + 1] - all[m.at]) * tick; x.passes++; x.draws += m.draws; }
+      }
+    }
     for (auto &h : c->done) h.first(h.second, a, b, bad);
     g.lock();
     d->flying.pop_front(); c->complete = true; d->finished.notify_all(); g.unlock();
     release(c);
     g.lock();
   }
+}
+static void stampBegin(RvCommands *c) {
+  if (c->stamps + 2 > stampCount) return;
+  c->timing = true; c->marks.push_back({"", c->stamps, 0}); vkCmdWriteTimestamp2(c->cmd, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, c->queries, c->stamps); c->stamps += 2;
+}
+static void stampEnd(RvCommands *c) { if (c->timing) { vkCmdWriteTimestamp2(c->cmd, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, c->queries, c->marks.back().at + 1); c->timing = false; } }
+extern "C" size_t rvDeviceTimes(RvDevice *d, double frames, char *out, size_t room) {
+  std::unordered_map<std::string, RvDevice::Time> t; { std::lock_guard<std::mutex> g(d->timesLock); t.swap(d->times); }
+  std::vector<std::pair<std::string, RvDevice::Time>> v(t.begin(), t.end()); std::sort(v.begin(), v.end(), [](auto &a, auto &b) { return a.second.seconds > b.second.seconds; });
+  std::string s; char b[200]; if (frames < 1) frames = 1;
+  for (size_t i = 0; i < v.size() && i < 9; i++) { auto &x = v[i].second; snprintf(b, sizeof b, "%s%s %.2f ms (%.1f passes, %.0f draws)", i ? ", " : "", v[i].first.c_str(), x.seconds * 1000 / frames, x.passes / frames, x.draws / frames); s += b; }
+  if (!room) return s.size(); size_t n = std::min(s.size(), room - 1); memcpy(out, s.data(), n); out[n] = 0; return n;
 }
 extern "C" RvCommands *rvCommandsCreate(RvDevice *d) {
   std::lock_guard<std::mutex> g(d->lock);
@@ -644,7 +666,7 @@ static bool layouts(RvPipeline *p) {
 extern "C" RvPipeline *rvPipelineCreate(RvDevice *d, const RvPipelineDesc *q) {
   auto v = d->shaders.find(q->vertex ? q->vertex : ""), f = d->shaders.find(q->fragment ? q->fragment : "");
   if (v == d->shaders.end() || (q->fragment && f == d->shaders.end())) { lastError = std::string("No shader named ") + (q->vertex ? q->vertex : "?") + " or " + (q->fragment ? q->fragment : "-"); LOG("%s", lastError.c_str()); return nullptr; }
-  auto *p = new RvPipeline; p->d = d; p->vertex = &v->second; p->fragment = q->fragment ? &f->second : nullptr;
+  auto *p = new RvPipeline; p->d = d; p->vertex = &v->second; p->fragment = q->fragment ? &f->second : nullptr; p->name = q->fragment ? q->fragment : q->vertex;
   if (!layouts(p)) { delete p; return nullptr; }
   Special sv, sf; specialize(sv, *p->vertex, q->vertexConstants, q->vertexConstantCount);
   VkPipelineShaderStageCreateInfo st[2]{{VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO}, {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO}};
@@ -677,7 +699,7 @@ extern "C" RvPipeline *rvPipelineCreate(RvDevice *d, const RvPipelineDesc *q) {
 }
 extern "C" RvPipeline *rvComputePipelineCreate(RvDevice *d, const char *name, const RvConstant *c, uint32_t n) {
   auto s = d->shaders.find(name); if (s == d->shaders.end()) { lastError = std::string("No shader named ") + name; return nullptr; }
-  auto *p = new RvPipeline; p->d = d; p->compute = true; p->vertex = &s->second;
+  auto *p = new RvPipeline; p->d = d; p->compute = true; p->vertex = &s->second; p->name = name;
   if (!layouts(p)) { delete p; return nullptr; }
   Special sp; specialize(sp, s->second, c, n); std::string entry = std::string("e_") + name;
   VkComputePipelineCreateInfo i{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO}; i.layout = p->layout; i.stage = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO};
@@ -719,12 +741,12 @@ extern "C" void rvRenderBegin(RvCommands *c, const RvPass *q) {
   if (q->depth.texture) da = fill(q->depth);
   c->color0 = n ? q->colors[0].texture : nullptr;
   VkRenderingInfo r{VK_STRUCTURE_TYPE_RENDERING_INFO}; r.renderArea.extent = size; r.layerCount = 1; r.colorAttachmentCount = n; r.pColorAttachments = ca; r.pDepthAttachment = q->depth.texture ? &da : nullptr;
-  vkCmdBeginRendering(c->cmd, &r);
+  c->size = size; stampBegin(c); vkCmdBeginRendering(c->cmd, &r);
   rvRenderViewport(c, 0, 0, size.width, size.height, 0, 1); rvRenderScissor(c, 0, 0, size.width, size.height);
   rvRenderDepth(c, VK_COMPARE_OP_ALWAYS, false); rvRenderCull(c, 0); rvRenderFront(c, false); rvRenderDepthBias(c, 0, 0, 0); rvRenderBlendColor(c, 0, 0, 0, 0);
 }
 extern "C" void rvRenderEnd(RvCommands *c) {
-  vkCmdEndRendering(c->cmd);
+  vkCmdEndRendering(c->cmd); stampEnd(c);
   for (auto &[t, layout] : c->targets) {
     if (t->desc.memoryless) continue;
     Access read = isDepth(t) ? anyRead : Access{VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_READ_BIT};
@@ -738,6 +760,7 @@ extern "C" void rvRenderEnd(RvCommands *c) {
 }
 extern "C" void rvRenderPipeline(RvCommands *c, RvPipeline *p) {
   if (!p || c->pipeline == p) return;
+  if (c->timing && c->marks.back().name.empty()) c->marks.back().name = p->name + " " + std::to_string(c->size.width) + "x" + std::to_string(c->size.height);
   c->pipeline = p; c->keep(p); c->dirtyBuffers = c->dirtyTextures = true;
   vkCmdBindPipeline(c->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->pipeline);
   vkCmdBindDescriptorSets(c->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 1, 1, &c->d->samplers, 0, nullptr);
@@ -809,17 +832,20 @@ static VkPrimitiveTopology topology(uint32_t p) {   // Points and lines are not 
 }
 extern "C" void rvDraw(RvCommands *c, uint32_t primitive, uint32_t start, uint32_t count, uint32_t instances, uint32_t base) {
   if (!count || !instances || !flush(c)) return;
+  if (c->timing) c->marks.back().draws++;
   vkCmdSetPrimitiveTopology(c->cmd, topology(primitive)); vkCmdDraw(c->cmd, count, instances, start, base);
 }
 extern "C" void rvDrawIndexed(RvCommands *c, uint32_t primitive, uint32_t count, bool wide, RvBuffer *b, size_t offset, uint32_t instances, int32_t baseVertex, uint32_t base) {
   if (!count || !instances || !b || !flush(c)) return;
+  if (c->timing) c->marks.back().draws++;
   c->keep(b); vkCmdSetPrimitiveTopology(c->cmd, topology(primitive));
   vkCmdBindIndexBuffer(c->cmd, b->buffer, offset, wide ? VK_INDEX_TYPE_UINT32 : VK_INDEX_TYPE_UINT16); vkCmdDrawIndexed(c->cmd, count, instances, 0, baseVertex, base);
 }
 
 // ---------------------------------------------------------------- compute and blits
-extern "C" void rvComputeBegin(RvCommands *c) { resetEncoder(c); memoryBarrier(c->cmd, everything, computeAll); }
+extern "C" void rvComputeBegin(RvCommands *c) { resetEncoder(c); memoryBarrier(c->cmd, everything, computeAll); stampBegin(c); }
 extern "C" void rvComputePipeline(RvCommands *c, RvPipeline *p) {
+  if (c->timing && c->marks.back().name.empty()) c->marks.back().name = p->name;
   c->pipeline = p; c->keep(p); c->dirtyBuffers = c->dirtyTextures = true; vkCmdBindPipeline(c->cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p->pipeline);
   vkCmdBindDescriptorSets(c->cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p->layout, 1, 1, &c->d->samplers, 0, nullptr);
 }
@@ -829,7 +855,7 @@ extern "C" void rvDispatch(RvCommands *c, uint32_t x, uint32_t y, uint32_t z) {
   auto *g = c->pipeline->vertex->group; vkCmdDispatch(c->cmd, (x + g[0] - 1) / g[0], (y + g[1] - 1) / g[1], (z + g[2] - 1) / g[2]);
   memoryBarrier(c->cmd, computeAll, computeAll);
 }
-extern "C" void rvComputeEnd(RvCommands *c) { memoryBarrier(c->cmd, computeAll, everything); resetEncoder(c); }
+extern "C" void rvComputeEnd(RvCommands *c) { memoryBarrier(c->cmd, computeAll, everything); stampEnd(c); resetEncoder(c); }
 extern "C" void rvBlitMipmaps(RvCommands *c, RvTexture *t) {
   c->keep(t); int32_t w = int32_t(t->desc.width), h = int32_t(t->desc.height); uint32_t levels = t->desc.mips;
   if (levels < 2) return;

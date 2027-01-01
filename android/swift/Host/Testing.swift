@@ -13,6 +13,9 @@ import MetalKit
   public static func video() -> Data { gameVideo().map { Data(bytes: $0, count: Int(gameWidth() * gameHeight()) * 4) } ?? Data() }
   public static func show(_ v: UIView) { let c = UIViewController(); c.view.backgroundColor = UIColor(red: 0.2, green: 0.36, blue: 0.3, alpha: 1); c.view.addSubview(v); Host.shared.window.rootViewController = c }
   #if REVERIE_TEST
+  /// The renderer on its own, with the installed graphics.
+  public static func studio(_ rom: String, _ w: Int, _ h: Int) throws -> ReverieStudio? { try Host.shared.ready.map { try ReverieStudio(content: $0, rom: URL(fileURLWithPath: rom), width: w, height: h) } }
+  public static func write(_ i: CGImage, _ file: String) { if let d = UIImage(cgImage: i).pngData() { try? d.write(to: URL(fileURLWithPath: file)); print("wrote", file) } }
   public static func standIn(_ on: Bool) { ReverieShelf.standIn = on ? EmeraldPackage.revision : nil }
   #endif
 }

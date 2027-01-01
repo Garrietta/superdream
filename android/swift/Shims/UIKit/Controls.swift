@@ -100,11 +100,22 @@ public struct UISwipeGestureDirection: OptionSet, Sendable { public let rawValue
 }
 public enum UIBaselineAdjustment: Int, Sendable { case alignBaselines = 0, alignCenters, none }
 @preconcurrency @MainActor open class UILabel: UIView {
-  private var plain: String?, rich: NSAttributedString?
-  open var text: String? { get { rich.map { $0.string as String } ?? plain } set { if newValue != plain || rich != nil { plain = newValue; rich = nil; fresh() } } }
-  public var attributedText: NSAttributedString? { get { rich ?? plain.map { NSAttributedString(string: $0, attributes: look) } } set { rich = newValue; plain = newValue.map { $0.string as String }; fresh() } }
-  public var font: UIFont! = .systemFont(ofSize: 17) { didSet { fresh() } }; public var textColor: UIColor! = .black { didSet { setNeedsDisplay() } }; public var highlightedTextColor: UIColor?, isHighlighted = false
-  public var textAlignment = NSTextAlignment.natural { didSet { setNeedsDisplay() } }; public var numberOfLines = 1 { didSet { fresh() } }; public var lineBreakMode = NSLineBreakMode.byTruncatingTail; public var adjustsFontSizeToFitWidth = false { didSet { setNeedsDisplay() } }; public var minimumScaleFactor: CGFloat = 0, baselineAdjustment = UIBaselineAdjustment.alignBaselines, adjustsFontForContentSizeCategory = false, preferredMaxLayoutWidth: CGFloat = 0, allowsDefaultTighteningForTruncation = false; public var shadowColor: UIColor? { didSet { setNeedsDisplay() } }; public var shadowOffset = CGSize(width: 0, height: -1), isEnabled = true
+  private var plain: String?, rich: NSAttributedString?, source: NSAttributedString?
+  open var text: String? { get { rich.map { $0.string as String } ?? plain } set { if newValue != plain || rich != nil { plain = newValue; rich = nil; source = nil; fresh() } } }
+  public var attributedText: NSAttributedString? { get { rich ?? plain.map { NSAttributedString(string: $0, attributes: look) } } set { if let newValue, let source, rich != nil, alike(newValue, source) { return }; if newValue == nil, plain == nil { return }; source = newValue; rich = newValue.map(filled); plain = newValue.map { $0.string as String }; fresh() } }
+  /// What the text leaves open comes from the label. A font or colour set later covers all of it, as on the iPhone.
+  private func filled(_ s: NSAttributedString) -> NSAttributedString {
+    let m = NSMutableAttributedString(attributedString: s), all = NSRange(location: 0, length: s.length)
+    for (key, value) in look { var open = [NSRange](); s.enumerateAttribute(key, in: all, options: []) { v, r, _ in if v == nil { open.append(r) } }; for r in open { m.addAttribute(key, value: value, range: r) } }; return m
+  }
+  private func cover(_ key: NSAttributedString.Key, _ value: Any) { guard let rich else { return }; let m = NSMutableAttributedString(attributedString: rich); m.addAttribute(key, value: value, range: NSRange(location: 0, length: m.length)); self.rich = m }
+  private func alike(_ a: NSAttributedString, _ b: NSAttributedString) -> Bool {
+    if a === b && !(a is NSMutableAttributedString) { return true }; if a.length != b.length || a.string != b.string { return false }
+    func runs(_ s: NSAttributedString) -> [(NSRange, [NSAttributedString.Key: Any])] { var out = [(NSRange, [NSAttributedString.Key: Any])](); s.enumerateAttributes(in: NSRange(location: 0, length: s.length), options: []) { v, r, _ in out.append((r, v)) }; return out }
+    let x = runs(a), y = runs(b); return x.count == y.count && zip(x, y).allSatisfy { p, q in p.0 == q.0 && p.1.count == q.1.count && p.1.allSatisfy { k, v in guard let w = q.1[k] else { return false }; if let v = v as? UIFont { return v.isEqual(w) }; if let v = v as? UIColor { return v.isEqual(w) }; if let v = v as? CGColor { return v.isEqual(w) }; return v is AnyHashable && (v as? AnyHashable) == (w as? AnyHashable) } }
+  }
+  public var font: UIFont! = .systemFont(ofSize: 17) { didSet { if font.isEqual(oldValue) { return }; cover(.font, font!); fresh() } }; public var textColor: UIColor! = .black { didSet { if textColor.isEqual(oldValue) { return }; cover(.foregroundColor, textColor!); setNeedsDisplay() } }; public var highlightedTextColor: UIColor?, isHighlighted = false
+  public var textAlignment = NSTextAlignment.natural { didSet { if textAlignment != oldValue { setNeedsDisplay() } } }; public var numberOfLines = 1 { didSet { if numberOfLines != oldValue { fresh() } } }; public var lineBreakMode = NSLineBreakMode.byTruncatingTail; public var adjustsFontSizeToFitWidth = false { didSet { if adjustsFontSizeToFitWidth != oldValue { setNeedsDisplay() } } }; public var minimumScaleFactor: CGFloat = 0, baselineAdjustment = UIBaselineAdjustment.alignBaselines, adjustsFontForContentSizeCategory = false, preferredMaxLayoutWidth: CGFloat = 0, allowsDefaultTighteningForTruncation = false; public var shadowColor: UIColor? { didSet { if !(shadowColor?.isEqual(oldValue) ?? (oldValue == nil)) { setNeedsDisplay() } } }; public var shadowOffset = CGSize(width: 0, height: -1), isEnabled = true
   public override init(frame: CGRect) { super.init(frame: frame); isUserInteractionEnabled = false; isAccessibilityElement = true; contentMode = .redraw }
   public required init?(coder: NSCoder) { nil }
   private func fresh() { setNeedsDisplay(); superview?.setNeedsLayout() }
@@ -123,7 +134,7 @@ public enum UIBaselineAdjustment: Int, Sendable { case alignBaselines = 0, align
   open override func draw(_ r: CGRect) { drawText(in: bounds) }
 }
 @preconcurrency @MainActor open class UIImageView: UIView {
-  open var image: UIImage? { didSet { setNeedsDisplay() } }; public var highlightedImage: UIImage?, isHighlighted = false; public var preferredSymbolConfiguration: UIImage.SymbolConfiguration? { didSet { setNeedsDisplay() } }; public var animationImages: [UIImage]?, animationDuration = 0.0
+  open var image: UIImage? { didSet { if image !== oldValue { setNeedsDisplay() } } }; public var highlightedImage: UIImage?, isHighlighted = false; public var preferredSymbolConfiguration: UIImage.SymbolConfiguration? { didSet { setNeedsDisplay() } }; public var animationImages: [UIImage]?, animationDuration = 0.0
   public override init(frame: CGRect) { super.init(frame: frame); isUserInteractionEnabled = false; contentMode = .scaleToFill }
   public convenience init(image: UIImage?) { self.init(frame: CGRect(origin: .zero, size: image?.size ?? .zero)); self.image = image }
   public required init?(coder: NSCoder) { nil }

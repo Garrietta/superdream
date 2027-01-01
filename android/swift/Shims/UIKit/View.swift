@@ -119,7 +119,7 @@ public final class UIHingeInteraction: UIInteraction { public init(_ f: @escapin
   public var isHidden: Bool { get { layer.isHidden } set { layer.isHidden = newValue } }
   public var isOpaque = true; public var clipsToBounds: Bool { get { layer.masksToBounds } set { layer.masksToBounds = newValue } }
   open var backgroundColor: UIColor? { didSet { Animator.change(layer, ["backgroundColor"]) { layer.backgroundColor = backgroundColor?.cgColor } } }
-  public var contentMode = ContentMode.scaleToFill { didSet { setNeedsDisplay() } }
+  public var contentMode = ContentMode.scaleToFill { didSet { if contentMode != oldValue { setNeedsDisplay() } } }
   public var contentScaleFactor: CGFloat { get { layer.contentsScale } set { layer.contentsScale = newValue } }
   private var ownTint: UIColor?
   open var tintColor: UIColor! { get { ownTint ?? superview?.tintColor ?? .systemBlue } set { ownTint = newValue; tintColorDidChange() } }

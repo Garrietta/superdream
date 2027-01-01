@@ -35,7 +35,21 @@ MainActor.assumeIsolated {
     }
   }
   #if REVERIE_TEST
-  if let rom = args.last, rom.hasSuffix(".gba") {
+  // Places of the 3D world, without a cartridge. People stand where their shadows are easy to see.
+  if steps.contains("world"), let rom = args.last {
+    ReverieTest.standIn(true); ReverieTest.ask(["do": "status"]); _ = run(600) { $0["event"] as? String == "status" && $0["busy"] as? Bool == false }
+    do {
+      guard let studio = try ReverieTest.studio(rom, 936, 1480) else { throw CocoaError(.fileNoSuchFile) }; step("studio")
+      let shots: [(String, Int32, Float, Float, [ReverieStudio.Person])] = [
+        ("town", 0x900, 10, 9, [.init(1, 6, 12, 10, 0), .init(2, 17, 8, 11, 1)]), ("house", 0x0001, 8, 7, [.init(1001, 17, 6, 6, 0.4)]), ("lab", 0x0401, 6, 8, [.init(1002, 64, 6, 5, 0)]), ("route", 0x1000, 10, 14, []),
+      ]
+      for (name, map, x, z, people) in shots {
+        let (image, spent) = try studio.show(map: map, x: x, z: z, people: people); ReverieTest.write(image, "\(out)/world-\(name).png")
+        step(name + String(format: ": processor %.1f ms a frame, ", spent.dropFirst(2).reduce(0, +) / Double(max(1, spent.count - 2))) + studio.sun()); print("light", studio.light)
+      }
+    } catch { fail("studio: \(error)") }
+  }
+  if steps.contains("play"), let rom = args.last, rom.hasSuffix(".gba") {
     ReverieTest.standIn(true); ReverieTest.ask(["do": "import", "path": rom]); _ = run(2); ReverieTest.ask(["do": "play"])
     let e = run(60) { $0["event"] as? String == "alert" }; ReverieTest.picture("\(out)/boot.png")
     if let b = e?["buttons"] as? [String], let i = b.firstIndex(of: "Classic") { ReverieTest.ask(["do": "choose", "index": i]) } else { fail("no offer to play in Classic") }

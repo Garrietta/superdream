@@ -20,7 +20,7 @@ import android.widget.TextView
 
 /** The one screen around the game: add the cartridge, get the graphics, play. */
 @SuppressLint("ViewConstructor")
-class HomeView(c: Context, pick: () -> Unit, get: () -> Unit, stop: () -> Unit, begin: () -> Unit, share: () -> Unit) : ScrollView(c) {
+class HomeView(c: Context, pick: () -> Unit, get: () -> Unit, stop: () -> Unit, begin: () -> Unit, share: () -> Unit, pace: () -> Unit) : ScrollView(c) {
     private val dp = resources.displayMetrics.density
     private val mint = Color.rgb(139, 232, 208); private val pale = Color.rgb(201, 192, 224); private val coral = Color.rgb(255, 160, 140)
     private val title = label("Reverie", 34f, Color.WHITE, true)
@@ -33,6 +33,7 @@ class HomeView(c: Context, pick: () -> Unit, get: () -> Unit, stop: () -> Unit, 
     private val news = label("", 15f, pale).apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val about = label("An unofficial Android port of superdream by Anshu Chimala. Not made or supported by the original project. The Emerald enhancement may only be used noncommercially. 3D graphics © 2026 Anshu Chimala and contributors, CC BY-NC 4.0.", 12f, Color.argb(150, 201, 192, 224))
     private val log = button("Share log", false, share)
+    private val motion = button("", false, pace)
     private var ready = false
 
     private inner class Step(name: String, text: String, action: String, run: () -> Unit) : LinearLayout(context) {
@@ -47,7 +48,7 @@ class HomeView(c: Context, pick: () -> Unit, get: () -> Unit, stop: () -> Unit, 
     init {
         setBackgroundColor(Color.rgb(19, 14, 32)); isFillViewport = true
         val column = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        for ((v, gap) in listOf(title to 0, lead to 2, rom to 26, art to 12, bar to 14, cancel to 4, play to 22, news to 14, about to 28, log to 10))
+        for ((v, gap) in listOf(title to 0, lead to 2, rom to 26, art to 12, bar to 14, cancel to 4, play to 22, motion to 12, news to 14, about to 28, log to 10))
             column.addView(v, LinearLayout.LayoutParams(if (v === log || v === cancel) WRAP_CONTENT else MATCH_PARENT, WRAP_CONTENT).apply { topMargin = (gap * dp).toInt() })
         addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER_HORIZONTAL))
         setOnApplyWindowInsetsListener { _, i -> val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); pad(s.left, s.top, s.right, s.bottom); i }
@@ -63,6 +64,7 @@ class HomeView(c: Context, pick: () -> Unit, get: () -> Unit, stop: () -> Unit, 
         background = RippleDrawable(ColorStateList.valueOf(Color.argb(60, 255, 255, 255)), GradientDrawable().apply { cornerRadius = 29 * dp; setColor(if (strong) mint else Color.argb(30, 139, 232, 208)) }, null); setOnClickListener { run() }
     }
 
+    fun pace(smooth: Boolean) { motion.text = if (smooth) "Picture: up to 120 fps and full sharpness. Warmer, uses more battery" else "Picture: 60 fps, cooler phone" }
     fun say(s: String) { news.setTextColor(pale); news.text = s }
     fun note(s: String) = say(s)
     fun fail(s: String) { news.setTextColor(coral); news.text = s }

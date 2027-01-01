@@ -44,3 +44,10 @@ extension URL {
 /// mmap as Apple declares it. Android's headers promise a pointer that is never nil, and hide MAP_FAILED.
 public let mapFailed = UnsafeMutableRawPointer(bitPattern: -1)
 public func mapFile(_ at: UnsafeMutableRawPointer?, _ length: Int, _ access: Int32, _ flags: Int32, _ file: Int32, _ offset: Int) -> UnsafeMutableRawPointer? { mmap(at, length, access, flags, file, off_t(offset)) }
+
+/// How much work the picture of the world may be. The host sets it from the player's choice.
+public enum ReveriePicture {
+  /// Pixels drawn for the 3D picture before it is enlarged to the window. A phone's cover screen has 2.5 million, an unfolded one 4.5.
+  nonisolated(unsafe) public static var limit = 3.0e6
+  public static func share(_ width: Int, _ height: Int) -> Double { min(1, (limit / Double(max(1, width * height))).squareRoot()) }
+}

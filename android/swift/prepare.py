@@ -26,11 +26,19 @@ EDITS = {
 }
 AHEAD = ("var ahead = radvisory(ra_offset: 0, ra_count: Int32(clamping: bytes))\n    _ = fcntl(fd, F_RDADVISE, &ahead)", "_ = posix_fadvise(fd, 0, off_t(bytes), POSIX_FADV_WILLNEED)\n")
 EDITS |= {
+    "RenderCanvas.swift": [("let density = wanted, tiled = self.tiled", "let density = min(wanted, ReveriePicture.share(width, height)), tiled = self.tiled")],
     "Region.swift": [AHEAD], "PackCache.swift": [AHEAD],
     "BerryBlenderHUD.swift": [(" as CTFont\n", ".ctFont\n")],
     "App.swift": [("#if targetEnvironment(macCatalyst)\n        MacKeys.merge(&game.pad)\n      #endif", "ReveriePad.merge(&game.pad)")],
     "Market.swift": [("style.attributedTitle = AttributedString(\n        (step", "style.attributedTitle = NSAttributedString(\n        string: (step"),
                      ("attributes: AttributeContainer([.font: MartInk.digits(16)]))", "attributes: [.font: MartInk.digits(16)])")],
+}
+# What the scene test sets by hand and looks at (android/swift/Game/Studio.swift).
+EDITS |= {
+    "EmeraldProfile.swift": [("private(set) var mapID: Int32 = -1", "var mapID: Int32 = -1"), ("private(set) var region: Region?", "var region: Region?"), ("private var player: FieldActor?", "var player: FieldActor?")],
+    "Renderer.swift": [("extension Renderer {\n  fileprivate func soften", "#if REVERIE_TEST\nextension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\n#endif\nextension Renderer {\n  fileprivate func soften"),
+                       ("  private var town: TownAssets?\n", "  private var town: TownAssets?; var studioLight = matrix_identity_float4x4\n"),
+                       ("    let c = (casting ? frame.common.light : frame.common.clip).transpose\n", "    if casting { studioLight = frame.common.light }; let c = (casting ? frame.common.light : frame.common.clip).transpose\n")],
 }
 TYPE = re.compile(r"\b(?:class|extension|struct|enum|actor)\s+([A-Z][\w.]*)")
 
