@@ -1,5 +1,5 @@
 # The C and C++ half of the Android app: emulator core, game readers and the Vulkan layer.
-# Needs -DMGBA=path/to/mgba-0.10.5 and -DVMA=path/to/VulkanMemoryAllocator.
+# Needs -DMGBA=path/to/mgba-0.10.5 and -DLIBS=the folder fetch.sh filled.
 cmake_minimum_required(VERSION 3.22)
 project(reverie_native C CXX)
 set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
@@ -11,6 +11,18 @@ set(BUILD_STATIC ON CACHE BOOL "" FORCE)
 set(BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory(${MGBA} mgba EXCLUDE_FROM_ALL)
 
+# Compression, and the 2D drawing library behind menus and text.
+file(GLOB LZFSE ${LIBS}/lzfse/src/lz*.c)
+list(FILTER LZFSE EXCLUDE REGEX "lzfse_main\\.c$")
+file(GLOB BROTLI ${LIBS}/brotli/c/common/*.c ${LIBS}/brotli/c/dec/*.c ${LIBS}/brotli/c/enc/*.c)
+add_library(reverie_compression STATIC compression/compression.c ${LZFSE} ${BROTLI})
+target_include_directories(reverie_compression PUBLIC compression PRIVATE ${LIBS}/lzfse/src ${LIBS}/brotli/c/include)
+file(GLOB PLUTOVG ${LIBS}/plutovg/source/*.c)
+add_library(reverie_vector STATIC vector_image.c ${PLUTOVG})
+target_compile_definitions(reverie_vector PUBLIC PLUTOVG_BUILD_STATIC PRIVATE PLUTOVG_BUILD)
+target_include_directories(reverie_vector PUBLIC ${LIBS}/plutovg/include ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${LIBS}/plutovg/source)
+set_target_properties(reverie_compression reverie_vector PROPERTIES C_STANDARD 11)
+
 file(GLOB READERS CONFIGURE_DEPENDS ${ROOT}/ios/Packages/Emerald/Sources/*.c)
 if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
   list(FILTER READERS EXCLUDE REGEX "/Packs\\.c$")   # Written for ARM only
@@ -21,10 +33,10 @@ target_include_directories(reverie_core PUBLIC ${ROOT}/ios/Platform/Core ${ROOT}
 # The core's headers change shape with its build options, so both sides must agree.
 target_compile_definitions(reverie_core PRIVATE $<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>)
 set_target_properties(reverie_core PROPERTIES C_STANDARD 17)
-target_link_libraries(reverie_core PUBLIC mgba)
+target_link_libraries(reverie_core PUBLIC mgba reverie_compression)
 
 add_library(reverie_gpu STATIC ${ROOT}/android/gpu/gpu.cpp)
-target_include_directories(reverie_gpu PUBLIC ${ROOT}/android/gpu/include PRIVATE ${VMA}/include)
+target_include_directories(reverie_gpu PUBLIC ${ROOT}/android/gpu/include PRIVATE ${LIBS}/vma/include)
 set_target_properties(reverie_gpu PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 if(ANDROID)
   target_link_libraries(reverie_gpu PUBLIC vulkan android log)
@@ -38,4 +50,6 @@ else()
   endforeach()
   add_executable(core_check ${ROOT}/android/native/core_check.c)
   target_link_libraries(core_check reverie_core)
+  add_executable(compression_check compression/check.c)
+  target_link_libraries(compression_check reverie_compression m)
 endif()

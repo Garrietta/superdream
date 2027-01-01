@@ -1,0 +1,1 @@
+public struct UTType: Hashable, Sendable { public let identifier: String; public init?(_ id: String) { identifier = id }; public init(exportedAs id: String) { identifier = id }; public static let data = UTType("public.data")!, png = UTType("public.png")!, jpeg = UTType("public.jpeg")!, zip = UTType("public.zip-archive")! }

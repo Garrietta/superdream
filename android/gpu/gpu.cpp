@@ -190,6 +190,7 @@ static Format formatOf(uint32_t f) {
     case RvRGBA32Float: return {VK_FORMAT_R32G32B32A32_SFLOAT, 16, 1, false};
     case RvASTC6x6: return {VK_FORMAT_ASTC_6x6_UNORM_BLOCK, 16, 6, false};
     case RvASTC6x6Srgb: return {VK_FORMAT_ASTC_6x6_SRGB_BLOCK, 16, 6, false};
+    case RvDepth16: return {VK_FORMAT_D16_UNORM, 2, 1, false};
     case RvDepth32Float: return {VK_FORMAT_D32_SFLOAT, 4, 1, false};
     default: return {VK_FORMAT_UNDEFINED, 0, 1, false};
   }
@@ -528,7 +529,7 @@ static bool isDepth(const RvTexture *t) { return t->aspect == VK_IMAGE_ASPECT_DE
 extern "C" RvTexture *rvTextureCreate(RvDevice *d, const RvTextureDesc *q) {
   Format f = formatOf(q->format);
   if (f.vk == VK_FORMAT_UNDEFINED) { lastError = "Texture format " + std::to_string(q->format); LOG("%s", lastError.c_str()); return nullptr; }
-  auto *t = new RvTexture; t->d = d; t->desc = *q; t->format = f.vk; t->aspect = q->format == RvDepth32Float ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
+  auto *t = new RvTexture; t->d = d; t->desc = *q; t->format = f.vk; t->aspect = q->format == RvDepth32Float || q->format == RvDepth16 ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
   VkImageCreateInfo i{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO}; i.imageType = q->type == RvTex3D ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D; i.format = f.vk;
   i.extent = {q->width, q->height, q->type == RvTex3D ? q->depth : 1}; i.mipLevels = std::max(1u, q->mips); i.arrayLayers = std::max(1u, q->layers);
   i.samples = VkSampleCountFlagBits(std::max(1u, q->samples)); i.tiling = VK_IMAGE_TILING_OPTIMAL;

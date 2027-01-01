@@ -1,0 +1,38 @@
+// Names of Apple's C library that Linux and Android spell differently.
+#if canImport(Android)
+@_exported import Android
+#else
+@_exported import Glibc
+#endif
+
+@_exported import Foundation
+import CReverie
+/// Refuses a link as the last part of a path. Folders above it are the app's own.
+public let O_NOFOLLOW_ANY = O_NOFOLLOW
+public let RENAME_EXCL: UInt32 = 1
+public func renamex_np(_ a: UnsafePointer<CChar>, _ b: UnsafePointer<CChar>, _ flags: UInt32) -> Int32 { reverie_renameat(AT_FDCWD, a, AT_FDCWD, b, flags) }
+public func renameatx_np(_ x: Int32, _ a: UnsafePointer<CChar>, _ y: Int32, _ b: UnsafePointer<CChar>, _ flags: UInt32) -> Int32 { reverie_renameat(x, a, y, b, flags) }
+extension dirent { public var d_namlen: UInt16 { withUnsafeBytes(of: d_name) { UInt16($0.firstIndex(of: 0) ?? $0.count) } } }
+/// No copy on write here, so callers fall back to copying.
+public func clonefile(_ a: UnsafePointer<CChar>, _ b: UnsafePointer<CChar>, _ flags: UInt32) -> Int32 { errno = EOPNOTSUPP; return -1 }
+
+/// There is no Objective-C memory pool to drain.
+@inline(__always) public func autoreleasepool<R>(invoking f: () throws -> R) rethrows -> R { try f() }
+
+extension ProcessInfo {
+  public enum ThermalState: Int, Sendable { case nominal = 0, fair, serious, critical }
+  /// The host copies Android's thermal status here.
+  nonisolated(unsafe) public static var reportedThermalState = ThermalState.nominal
+  public var thermalState: ThermalState { Self.reportedThermalState }
+  nonisolated(unsafe) public static var reportedPowerSaving = false
+  public var isLowPowerModeEnabled: Bool { Self.reportedPowerSaving }
+  public static let thermalStateDidChangeNotification = NSNotification.Name("Thermal")
+}
+
+/// Where the app may keep files. The host sets this before anything else runs.
+public enum ReverieFolders { nonisolated(unsafe) public static var support = FileManager.default.temporaryDirectory.appendingPathComponent("Reverie", isDirectory: true) }
+extension URL {
+  public static var applicationSupportDirectory: URL { ReverieFolders.support }
+  public func startAccessingSecurityScopedResource() -> Bool { false }
+  public func stopAccessingSecurityScopedResource() {}
+}

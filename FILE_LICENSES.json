@@ -19,7 +19,7 @@
     },
     ".github/workflows/android.yml": {
       "license": "MIT",
-      "sha256": "aa87d7047ba76db94547470910741c6269a6da54345b10df359d4bdcf79013cd",
+      "sha256": "fe3c41797213e608e8000c0faec3fd4d40a47384efb808ae24d89816e6113565",
       "source": ".github/workflows/android.yml"
     },
     ".github/workflows/source.yml": {
@@ -97,14 +97,169 @@
       "sha256": "03486829869526daca2b2295abeea59b5a6726160a9db1d46c1d305c5b797119",
       "source": "android/README.md"
     },
+    "android/fonts/Barlow-Bold.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "0a9e3f6226b0e024c9ada4e251a33b1f8e81e71d10f1f44672bf90c5baccb71b",
+      "source": "android/fonts/Barlow-Bold.ttf"
+    },
+    "android/fonts/Barlow-BoldItalic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "d1ff27ac27b640560e51b52c5a79a849ffbb05b8bae988f817bfe0178436d9b7",
+      "source": "android/fonts/Barlow-BoldItalic.ttf"
+    },
+    "android/fonts/Barlow-Extra.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "c24a0d323172ae2e6f777cfcc8077d76de98608673a18dbe63320e5357841ff4",
+      "source": "android/fonts/Barlow-Extra.ttf"
+    },
+    "android/fonts/Barlow-ExtraBold.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "e5812c8594dbd63f5a8aecb02826e199c11f1406775b1329c1c9ce598e3d787f",
+      "source": "android/fonts/Barlow-ExtraBold.ttf"
+    },
+    "android/fonts/Barlow-ExtraBoldItalic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "14b7ee211072212c3490fc071e3597a8892e51386799b6c6c6b795fe5a5eaf58",
+      "source": "android/fonts/Barlow-ExtraBoldItalic.ttf"
+    },
+    "android/fonts/Barlow-Italic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "5f28579418e8074792fbdce2aec9b0fe2d2d8cf9328b212486daf5572299e022",
+      "source": "android/fonts/Barlow-Italic.ttf"
+    },
+    "android/fonts/Barlow-Light.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "ef21b9df23c627b84b3d69cd4b914dbb5068149c0754a1e708dc4210afcc9bfc",
+      "source": "android/fonts/Barlow-Light.ttf"
+    },
+    "android/fonts/Barlow-LightItalic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "330082994f341f54d31fa783d8b3811f27ccb3073121b7e3f886a443fc4520d4",
+      "source": "android/fonts/Barlow-LightItalic.ttf"
+    },
+    "android/fonts/Barlow-Medium.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "dc55fdc5992b93be43ec96a1b0fdfa2735b99448d40acc673c92d3ad50d6b71d",
+      "source": "android/fonts/Barlow-Medium.ttf"
+    },
+    "android/fonts/Barlow-MediumItalic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "efcebc53c6e163a0ed7a72f4ccaaf2b4b7a5f9643dec54f6f85c2d18cf9f2d1e",
+      "source": "android/fonts/Barlow-MediumItalic.ttf"
+    },
+    "android/fonts/Barlow-Regular.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "7eb807068982dcc394eeab6be4a268ac92a27944a80b6a1244bfe5160da144d1",
+      "source": "android/fonts/Barlow-Regular.ttf"
+    },
+    "android/fonts/Barlow-SemiBold.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "af5addbbd20d3fee6034629400d56953dfe687b853916479ccfa1cad16958333",
+      "source": "android/fonts/Barlow-SemiBold.ttf"
+    },
+    "android/fonts/Barlow-SemiBoldItalic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "100bc89c575a6e119eeb3abc9f0c480b507a2d1689f5de7f9d34f084a2e02044",
+      "source": "android/fonts/Barlow-SemiBoldItalic.ttf"
+    },
+    "android/fonts/BarlowCondensed-Bold.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "6a412107fa60d3f262b8a046297f626308e35bf8dbf93d2d303ebd72134d247d",
+      "source": "android/fonts/BarlowCondensed-Bold.ttf"
+    },
+    "android/fonts/BarlowCondensed-BoldItalic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "8faa226c511bd9692aec7b3d04d1fcc29387d9bd9715c21ba708b53815cbde3b",
+      "source": "android/fonts/BarlowCondensed-BoldItalic.ttf"
+    },
+    "android/fonts/BarlowCondensed-ExtraBold.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "b872029182dbd91589c333b6a7e99945c641975dc119ebbcd854632b1f6931fa",
+      "source": "android/fonts/BarlowCondensed-ExtraBold.ttf"
+    },
+    "android/fonts/BarlowCondensed-ExtraBoldItalic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "7faf0777bf2fec1cd2d90d1e86a47b573798e4230f62a59082f90439fe16ba64",
+      "source": "android/fonts/BarlowCondensed-ExtraBoldItalic.ttf"
+    },
+    "android/fonts/BarlowCondensed-Italic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "ff00d7abaa0c00c8b5b5aedb1245cfdf6aea2095e27372e9f40fc347e45357e9",
+      "source": "android/fonts/BarlowCondensed-Italic.ttf"
+    },
+    "android/fonts/BarlowCondensed-Light.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "26b7e36f24b36a8b3d24ef94b1e56e09d0c80ce4db09e3d3e0ec5787b814ed7d",
+      "source": "android/fonts/BarlowCondensed-Light.ttf"
+    },
+    "android/fonts/BarlowCondensed-LightItalic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "41cea85e276ad71d595c9a71f788552944646e31a7e6538e9c44c529726c6f31",
+      "source": "android/fonts/BarlowCondensed-LightItalic.ttf"
+    },
+    "android/fonts/BarlowCondensed-Medium.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "6e166e257db32d676a28d1a53455f74d0ba952d68e797374ff140fbc664ca279",
+      "source": "android/fonts/BarlowCondensed-Medium.ttf"
+    },
+    "android/fonts/BarlowCondensed-MediumItalic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "cf4e7ae5a845bbd7fa7ea0a16f2a486c6a69340a34184d8463a9f16c14fa4139",
+      "source": "android/fonts/BarlowCondensed-MediumItalic.ttf"
+    },
+    "android/fonts/BarlowCondensed-Regular.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "7a62d3a93a88b208eb93e1db14d56ed459f210d8c3d56dad2e35afcc10edb5a4",
+      "source": "android/fonts/BarlowCondensed-Regular.ttf"
+    },
+    "android/fonts/BarlowCondensed-SemiBold.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "2eb73a1c244a951fc2f39ac0bf901d8aa3e38ee81ea221e6672fb52be1b2363a",
+      "source": "android/fonts/BarlowCondensed-SemiBold.ttf"
+    },
+    "android/fonts/BarlowCondensed-SemiBoldItalic.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "706f2c5445d768424af46402381959887c89706093466f651a3c94b6897bd66f",
+      "source": "android/fonts/BarlowCondensed-SemiBoldItalic.ttf"
+    },
+    "android/fonts/LICENSE-Symbols.txt": {
+      "license": "Apache-2.0",
+      "sha256": "f3bc8715bad84b26396bb42d2abd11f919cf58163be158eab79ecbaabf84cdf2",
+      "source": "android/fonts/LICENSE-Symbols.txt"
+    },
+    "android/fonts/NotoSansSymbols-Subset.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "e740bf091de16f65ba1b6c70cd2bed091125db3312960c72b4beef332130b409",
+      "source": "android/fonts/NotoSansSymbols-Subset.ttf"
+    },
+    "android/fonts/NotoSansSymbols2-Subset.ttf": {
+      "license": "OFL-1.1",
+      "sha256": "c5cbf9e5e476a09d08c400572bfb7cc9ab3324f74a8836f8f7a4c64db9b61e83",
+      "source": "android/fonts/NotoSansSymbols2-Subset.ttf"
+    },
+    "android/fonts/OFL-Barlow.txt": {
+      "license": "OFL-1.1",
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "source": "android/fonts/OFL-Barlow.txt"
+    },
+    "android/fonts/OFL-NotoSansSymbols.txt": {
+      "license": "OFL-1.1",
+      "sha256": "b118dd41337806a5d4797052c77caf3bd096aed783e5eb21b4d11154351e1ac0",
+      "source": "android/fonts/OFL-NotoSansSymbols.txt"
+    },
+    "android/fonts/Symbols.ttf": {
+      "license": "Apache-2.0",
+      "sha256": "ed4ccb976b959a3ea2e1050f99cd4e43cf119d0b12b75023e64d1c8c6f87539b",
+      "source": "android/fonts/Symbols.ttf"
+    },
     "android/gpu/gpu.cpp": {
       "license": "MIT",
-      "sha256": "6f7ff7ce88c7cbc57959279d1a42963b0ed4805057808e80285f77f2933b9d69",
+      "sha256": "89c7e7cba4718db5ce0c9aca65dea284b98f2c68eb045692bf736e56f784e17c",
       "source": "android/gpu/gpu.cpp"
     },
     "android/gpu/include/gpu.h": {
       "license": "MIT",
-      "sha256": "2bae13137eb397e615619b30b863bc7173207b764e8f5db34e50fb0bdd571c33",
+      "sha256": "618a2ecf9cd3d097d2f2157860e69d675e6d9e280b1a058f0409084cd0e51e03",
       "source": "android/gpu/include/gpu.h"
     },
     "android/gpu/test/arena.cpp": {
@@ -119,13 +274,48 @@
     },
     "android/native/CMakeLists.txt": {
       "license": "MIT",
-      "sha256": "769a83772f88150381372969f1bd4325d4cb8574424015d1238aa82e133275af",
+      "sha256": "28dd1354c75cf3f33a313a7321704bdd6c4b18bec422b870035c1af661fd3ee5",
       "source": "android/native/CMakeLists.txt"
+    },
+    "android/native/compression/check.c": {
+      "license": "MIT",
+      "sha256": "a3c157a321defc064a3068d0fdb737bd3f05c90c311a59f17af6dd027f1c4c54",
+      "source": "android/native/compression/check.c"
+    },
+    "android/native/compression/compression.c": {
+      "license": "MIT",
+      "sha256": "8e891756c47f8af6861e15b95a12de296594c85c0b224bfa901829a8f082561e",
+      "source": "android/native/compression/compression.c"
+    },
+    "android/native/compression/compression.h": {
+      "license": "MIT",
+      "sha256": "8c4912aa8d8f8eb203a3caa5f4af305243e57fd032f147110c2221f50f0f3614",
+      "source": "android/native/compression/compression.h"
     },
     "android/native/core_check.c": {
       "license": "MIT",
       "sha256": "5ce7f0ccbc1e5809345b16fa020628bdd9c8e27aa606c15a8ff7b2fc7b3bdf21",
       "source": "android/native/core_check.c"
+    },
+    "android/native/fetch.sh": {
+      "license": "MIT",
+      "sha256": "9936c4a38725fe9b19b5c93b93a86ec21f03d9c62bdb8bacfe4b292ca2db8fd4",
+      "source": "android/native/fetch.sh"
+    },
+    "android/native/support.h": {
+      "license": "MIT",
+      "sha256": "116ec64e0945ddbb493cecc0892372482fc80ee759bbf6fca21b0e0c0db4879d",
+      "source": "android/native/support.h"
+    },
+    "android/native/vector_image.c": {
+      "license": "MIT",
+      "sha256": "42db97f0a776b6873fe6c3b2ba41504469fedbcc5adb9fcba09124218d07897e",
+      "source": "android/native/vector_image.c"
+    },
+    "android/native/vector_image.h": {
+      "license": "MIT",
+      "sha256": "2150f491f428b9924dc18b1da41cb49d61681129c6d98f40ee50177d38e9996b",
+      "source": "android/native/vector_image.h"
     },
     "android/shaders/build.py": {
       "license": "MIT",
@@ -156,6 +346,176 @@
       "license": "MIT",
       "sha256": "43435da7378b517865fe88a077df57b7b45c452477ccce38f4b8fef51235bc07",
       "source": "android/shaders/verify_layout.py"
+    },
+    "android/swift/Check/main.swift": {
+      "license": "MIT",
+      "sha256": "e1bdd96fc50dd5225a0846cf0a68759d559e1d81c3b6f6863bbe126e416322da",
+      "source": "android/swift/Check/main.swift"
+    },
+    "android/swift/Console/Android.swift": {
+      "license": "MIT",
+      "sha256": "b9bb8d4ec5df9b932545a862fd0ed6667431aa483124bdc281e2d262a914e58e",
+      "source": "android/swift/Console/Android.swift"
+    },
+    "android/swift/Game/CartridgeText.swift": {
+      "license": "MIT",
+      "sha256": "fdc67d0d22cae33bc931f5d9a7be4df18384435b396a021d16a203a93c33d782",
+      "source": "android/swift/Game/CartridgeText.swift"
+    },
+    "android/swift/Host/Host.swift": {
+      "license": "MIT",
+      "sha256": "6fe1a3628f900a12e48eb63ccb4bfb4066c760e4564662ac31d1662ec4b8ca3d",
+      "source": "android/swift/Host/Host.swift"
+    },
+    "android/swift/Package.swift": {
+      "license": "MIT",
+      "sha256": "1caa1f6e8a756e0b2047f8a7fa272aca1a72755e444d1c4d9329f6625fefbde5",
+      "source": "android/swift/Package.swift"
+    },
+    "android/swift/Shims/AVFAudio/AVFAudio.swift": {
+      "license": "MIT",
+      "sha256": "71edd58b28a9ce5c0a10d82d0ce7c6609daadf4c4b23f82311f96e9a76947b7c",
+      "source": "android/swift/Shims/AVFAudio/AVFAudio.swift"
+    },
+    "android/swift/Shims/CoreGraphics/Context.swift": {
+      "license": "MIT",
+      "sha256": "2cc1b7debf30cf78c9ba8f662aacf63665270c8e7a0e381efd85259ef94c09f8",
+      "source": "android/swift/Shims/CoreGraphics/Context.swift"
+    },
+    "android/swift/Shims/CoreGraphics/Geometry.swift": {
+      "license": "MIT",
+      "sha256": "9f39f37f3d5ffc8ad2759ff27c82b8d7a699e9f7f052529a5aa9bb54fdd89130",
+      "source": "android/swift/Shims/CoreGraphics/Geometry.swift"
+    },
+    "android/swift/Shims/CoreGraphics/Path.swift": {
+      "license": "MIT",
+      "sha256": "79ae422515a439afb2fd0d3d4103518b854229cce3444eac07c2569a111c1513",
+      "source": "android/swift/Shims/CoreGraphics/Path.swift"
+    },
+    "android/swift/Shims/CoreHaptics/CoreHaptics.swift": {
+      "license": "MIT",
+      "sha256": "7c55633a6420d8cac19671d7986c86909e7f6bb67a1e973c35483ac7190768d3",
+      "source": "android/swift/Shims/CoreHaptics/CoreHaptics.swift"
+    },
+    "android/swift/Shims/CoreText/CoreText.swift": {
+      "license": "MIT",
+      "sha256": "873833215d71f03a9753cbaacb7210f858aed591dfcb68a7fed35b5f796c29e6",
+      "source": "android/swift/Shims/CoreText/CoreText.swift"
+    },
+    "android/swift/Shims/CryptoKit/CryptoKit.swift": {
+      "license": "MIT",
+      "sha256": "338d3f94af4d8156c94ea7e4c0efaf4826ce762c54365c5d6777f7072f31722a",
+      "source": "android/swift/Shims/CryptoKit/CryptoKit.swift"
+    },
+    "android/swift/Shims/Darwin/Darwin.swift": {
+      "license": "MIT",
+      "sha256": "223e5dacd88f91d89498633d4f5dc3257ad890a7ee6a8258db9a30411df2156b",
+      "source": "android/swift/Shims/Darwin/Darwin.swift"
+    },
+    "android/swift/Shims/ImageIO/ImageIO.swift": {
+      "license": "MIT",
+      "sha256": "a29f4be540918d7cf179006ae072214da0ec81020e4b3a31d0d54658e423cab7",
+      "source": "android/swift/Shims/ImageIO/ImageIO.swift"
+    },
+    "android/swift/Shims/Metal/Metal.swift": {
+      "license": "MIT",
+      "sha256": "63fd8e1aac4f93f6f8444003eddce6053aeaa9c973e98219b9fa08423f33ee3e",
+      "source": "android/swift/Shims/Metal/Metal.swift"
+    },
+    "android/swift/Shims/MetalKit/Archive.swift": {
+      "license": "MIT",
+      "sha256": "afe6e991dd1133c1e76ef9d58ccd422740a1b4c8a9055ce314866c03d168f7c4",
+      "source": "android/swift/Shims/MetalKit/Archive.swift"
+    },
+    "android/swift/Shims/MetalKit/MetalKit.swift": {
+      "license": "MIT",
+      "sha256": "95b38528c0e2ba767232d95b618ffaa5a53dbb816bbb2eea1478261758572bb7",
+      "source": "android/swift/Shims/MetalKit/MetalKit.swift"
+    },
+    "android/swift/Shims/QuartzCore/Animation.swift": {
+      "license": "MIT",
+      "sha256": "351ae4d1be2c190a831e15d34c60d10afa019aa98195ca4737b4d2aa4b019814",
+      "source": "android/swift/Shims/QuartzCore/Animation.swift"
+    },
+    "android/swift/Shims/QuartzCore/Layer.swift": {
+      "license": "MIT",
+      "sha256": "0d70c080d2f77a945e317746bd416d76df00eb4d8431d58ac44347a8291f79ff",
+      "source": "android/swift/Shims/QuartzCore/Layer.swift"
+    },
+    "android/swift/Shims/QuartzCore/Notifications.swift": {
+      "license": "MIT",
+      "sha256": "342bdd79227f142f4e278b4b1b0e7b7d9366b72712a4aea3040d6e1e03b1bbfc",
+      "source": "android/swift/Shims/QuartzCore/Notifications.swift"
+    },
+    "android/swift/Shims/QuartzCore/Painter.swift": {
+      "license": "MIT",
+      "sha256": "96bb89b7e1c690e58ea2b60658a421db1074f98e934365d2c4dea560b8974d5c",
+      "source": "android/swift/Shims/QuartzCore/Painter.swift"
+    },
+    "android/swift/Shims/QuartzCore/Transform3D.swift": {
+      "license": "MIT",
+      "sha256": "f1eca6ccc7ba369421062410249730e5d62d8a40640e302a0f24c95aa7571b8f",
+      "source": "android/swift/Shims/QuartzCore/Transform3D.swift"
+    },
+    "android/swift/Shims/SwiftUI/SwiftUI.swift": {
+      "license": "MIT",
+      "sha256": "61d7358d12bf4b3124dbea2b96634a6aa3c9fc7662bc4eb7d6b87a652561470d",
+      "source": "android/swift/Shims/SwiftUI/SwiftUI.swift"
+    },
+    "android/swift/Shims/UIKit/App.swift": {
+      "license": "MIT",
+      "sha256": "cae4b2fbdbd2bce962681198ff4a4602b1cdbb7d90013dcdef0dd1347b0eaa86",
+      "source": "android/swift/Shims/UIKit/App.swift"
+    },
+    "android/swift/Shims/UIKit/Controls.swift": {
+      "license": "MIT",
+      "sha256": "2b53864a92faa9f711d902caa3e000785890b56192f472319d71d217f2351889",
+      "source": "android/swift/Shims/UIKit/Controls.swift"
+    },
+    "android/swift/Shims/UIKit/SymbolMap.swift": {
+      "license": "MIT",
+      "sha256": "e3adefb963a452a95ce6c18c13138580f39717856f375a6185f4f8bdc59db3e7",
+      "source": "android/swift/Shims/UIKit/SymbolMap.swift"
+    },
+    "android/swift/Shims/UIKit/Symbols.swift": {
+      "license": "MIT",
+      "sha256": "4dd1ed0522015886eb35ef174a4620a4704dc611855ba4e123f107a714ff868a",
+      "source": "android/swift/Shims/UIKit/Symbols.swift"
+    },
+    "android/swift/Shims/UIKit/Values.swift": {
+      "license": "MIT",
+      "sha256": "ae1528537dab3baf3327c22c811613ce39785bb0c7a10e55a10076ca5487dd91",
+      "source": "android/swift/Shims/UIKit/Values.swift"
+    },
+    "android/swift/Shims/UIKit/View.swift": {
+      "license": "MIT",
+      "sha256": "6ee96931c5510148a75364e31499ebe567ce60f1aac56d4cb237a4f752e437ee",
+      "source": "android/swift/Shims/UIKit/View.swift"
+    },
+    "android/swift/Shims/UniformTypeIdentifiers/UTType.swift": {
+      "license": "MIT",
+      "sha256": "dee4ff4e05560184a5ab54820f157ebeb7296490319213af88e66ecea3800d9f",
+      "source": "android/swift/Shims/UniformTypeIdentifiers/UTType.swift"
+    },
+    "android/swift/Shims/generate_simd.py": {
+      "license": "MIT",
+      "sha256": "4b84d595460dcd3555d6eb5949c7eafefae3c059b406cc5472aedeb8face7a15",
+      "source": "android/swift/Shims/generate_simd.py"
+    },
+    "android/swift/Shims/os/os.swift": {
+      "license": "MIT",
+      "sha256": "fd157a08511f99947ab244fb14918fdc644c0d839b5e5e961f11f60c91afbcaa",
+      "source": "android/swift/Shims/os/os.swift"
+    },
+    "android/swift/Shims/simd/Vectors.swift": {
+      "license": "MIT",
+      "sha256": "c5fee9c59ed0de0d31154aac374972ac985ac06136b76ae72188d2b2cf5e59c1",
+      "source": "android/swift/Shims/simd/Vectors.swift"
+    },
+    "android/swift/prepare.py": {
+      "license": "MIT",
+      "sha256": "c33d10815016a81b5a98191746b94a660ce69b139e6a51debe94a88b0a855a77",
+      "source": "android/swift/prepare.py"
     },
     "assets/Emerald/LICENSE": {
       "license": "CC-BY-NC-4.0",

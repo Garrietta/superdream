@@ -32,7 +32,7 @@ size_t rvBufferLength(RvBuffer *b);
 enum { RvTex2D, RvTex2DArray, RvTex2DMultisample, RvTex3D };
 enum { RvUsageRead = 1, RvUsageWrite = 2, RvUsageTarget = 4 };
 enum { RvR8Unorm = 10, RvRG8Sint = 34, RvRG16Float = 65, RvRGBA8Unorm = 70, RvRGBA8UnormSrgb = 71, RvBGRA8Unorm = 80, RvBGRA8UnormSrgb = 81,
-       RvRGBA16Float = 115, RvRGBA32Float = 125, RvR16Float = 25, RvR32Float = 55, RvRG8Unorm = 30, RvASTC6x6Srgb = 190 + 0, RvASTC6x6 = 210, RvDepth32Float = 252 };
+       RvRGBA16Float = 115, RvRGBA32Float = 125, RvR16Float = 25, RvR32Float = 55, RvRG8Unorm = 30, RvASTC6x6Srgb = 190 + 0, RvASTC6x6 = 210, RvDepth16 = 250, RvDepth32Float = 252 };
 typedef struct { uint32_t type, format, width, height, depth, mips, layers, samples, usage; bool memoryless; } RvTextureDesc;
 RvTexture *rvTextureCreate(RvDevice *d, const RvTextureDesc *desc);
 void rvTextureReplace(RvTexture *t, uint32_t x, uint32_t y, uint32_t z, uint32_t w, uint32_t h, uint32_t depth, uint32_t level, uint32_t slice,

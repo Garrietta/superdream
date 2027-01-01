@@ -1,7 +1,7 @@
 name: Android
 on:
   push:
-    branches: [main]
+    branches: [main, "work/**"]
     paths: ['android/**', 'ios/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
@@ -13,8 +13,6 @@ jobs:
   native:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    env:
-      VMA_COMMIT: 1d8f600fd424278486eade7ed3e877c99f0846b1   # v3.3.0
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -28,8 +26,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -qy clang ninja-build spirv-tools libvulkan-dev vulkan-validationlayers mesa-vulkan-drivers
           pip install slangpy==0.43.1
-          git clone -q --depth 1 --branch v3.3.0 https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator "$RUNNER_TEMP/vma"
-          test "$(git -C "$RUNNER_TEMP/vma" rev-parse HEAD)" = "$VMA_COMMIT"
+          sh android/native/fetch.sh "$RUNNER_TEMP/libs"
           sh ios/Tools/mgba.sh
       - name: Convert the shaders and check their memory layout
         run: |
@@ -40,17 +37,51 @@ jobs:
         run: |
           set -eu
           cmake -S android/native -B "$RUNNER_TEMP/host" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-            -DMGBA="$PWD/.local/mgba-0.10.5" -DVMA="$RUNNER_TEMP/vma" -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-          cmake --build "$RUNNER_TEMP/host" --target pipelines arena core_check
+            -DMGBA="$PWD/.local/mgba-0.10.5" -DLIBS="$RUNNER_TEMP/libs" -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --build "$RUNNER_TEMP/host" --target pipelines arena core_check compression_check
+          "$RUNNER_TEMP/host/compression_check"
           "$RUNNER_TEMP/host/pipelines" "$RUNNER_TEMP/shaders/shaders.bin"
       - name: Build for arm64 phones
         run: |
           set -eu
           cmake -S android/native -B "$RUNNER_TEMP/arm64" -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-33 \
-            -DMGBA="$PWD/.local/mgba-0.10.5" -DVMA="$RUNNER_TEMP/vma" -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-          cmake --build "$RUNNER_TEMP/arm64" --target reverie_core reverie_gpu
+            -DMGBA="$PWD/.local/mgba-0.10.5" -DLIBS="$RUNNER_TEMP/libs" -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --build "$RUNNER_TEMP/arm64" --target reverie_core reverie_gpu reverie_vector
       - uses: actions/upload-artifact@v4
         with:
           name: shaders
           path: ${{ runner.temp }}/shaders/shaders.bin
+
+  # The game's own code is for ARM, and GitHub's ARM machines run it without a phone.
+  swift:
+    runs-on: ubuntu-24.04-arm
+    container: swift:6.4-noble
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Install the tools
+        run: |
+          set -eu
+          swift --version
+          apt-get update -q
+          apt-get install -qy python3 cmake ninja-build libvulkan-dev zlib1g-dev
+          sh android/native/fetch.sh /tmp/libs
+          python3 -B android/swift/prepare.py ios /tmp/reverie /tmp/libs /tmp/host
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/reverie/.build
+          key: swift-${{ github.sha }}
+          restore-keys: swift-
+      - name: Compile the stand-ins for Apple's frameworks
+        run: cd /tmp/reverie && for t in MetalKit CoreHaptics AVFAudio CryptoKit os; do swift build --build-system native --target $t 2>&1 | grep -E "error:|Build" | sort -u | tail -300; test "${PIPESTATUS[0]}" = 0 || bad=1; done; test -z "${bad:-}"
+        shell: bash
+      - name: Compile the console and the shared renderer
+        run: cd /tmp/reverie && for t in Meadow CartridgeUI ModelImport; do swift build --build-system native --target $t 2>&1 | grep -E "error:|Build" | sort -u | tail -300; test "${PIPESTATUS[0]}" = 0 || bad=1; done; test -z "${bad:-}"
+        shell: bash
+      - name: Compile the game
+        if: ${{ !cancelled() }}
+        run: cd /tmp/reverie && swift build --build-system native --target Emerald 2>&1 | grep -E "error:|Build" | sort -u | tail -1500; test "${PIPESTATUS[0]}" = 0
+        shell: bash
