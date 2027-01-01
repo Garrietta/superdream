@@ -17,6 +17,11 @@
       "sha256": "3f28225fccf89c51d66066a2632b522e3a42ca2cd459bed0c47e638903d06dfa",
       "source": ".github/PULL_REQUEST_TEMPLATE.md"
     },
+    ".github/workflows/android.yml": {
+      "license": "MIT",
+      "sha256": "aa87d7047ba76db94547470910741c6269a6da54345b10df359d4bdcf79013cd",
+      "source": ".github/workflows/android.yml"
+    },
     ".github/workflows/source.yml": {
       "license": "MIT",
       "sha256": "406b1b9cd82a2024c0f29ffb309b10793960af7f3b88b8092424c06fd1fbc152",
@@ -86,6 +91,71 @@
       "license": "MIT",
       "sha256": "4a525802b5bc91c6fa0612b22a775c21ab398bbc46fb8143d0c11d9a3e479c33",
       "source": "TRADEMARKS.md"
+    },
+    "android/README.md": {
+      "license": "MIT",
+      "sha256": "03486829869526daca2b2295abeea59b5a6726160a9db1d46c1d305c5b797119",
+      "source": "android/README.md"
+    },
+    "android/gpu/gpu.cpp": {
+      "license": "MIT",
+      "sha256": "6f7ff7ce88c7cbc57959279d1a42963b0ed4805057808e80285f77f2933b9d69",
+      "source": "android/gpu/gpu.cpp"
+    },
+    "android/gpu/include/gpu.h": {
+      "license": "MIT",
+      "sha256": "2bae13137eb397e615619b30b863bc7173207b764e8f5db34e50fb0bdd571c33",
+      "source": "android/gpu/include/gpu.h"
+    },
+    "android/gpu/test/arena.cpp": {
+      "license": "MIT",
+      "sha256": "46311f68f5da85fce8463d9be756149a349373b5d1cd903d06e7db5bd49fff4f",
+      "source": "android/gpu/test/arena.cpp"
+    },
+    "android/gpu/test/pipelines.cpp": {
+      "license": "MIT",
+      "sha256": "3b80666d6c02cd9d3c1626334c7f8724cafeda05e4f9f2201f771845dff4994d",
+      "source": "android/gpu/test/pipelines.cpp"
+    },
+    "android/native/CMakeLists.txt": {
+      "license": "MIT",
+      "sha256": "769a83772f88150381372969f1bd4325d4cb8574424015d1238aa82e133275af",
+      "source": "android/native/CMakeLists.txt"
+    },
+    "android/native/core_check.c": {
+      "license": "MIT",
+      "sha256": "5ce7f0ccbc1e5809345b16fa020628bdd9c8e27aa606c15a8ff7b2fc7b3bdf21",
+      "source": "android/native/core_check.c"
+    },
+    "android/shaders/build.py": {
+      "license": "MIT",
+      "sha256": "90bbf6499d95f5fbbc6efc09078ca8c8d1eb3dce3fe5daf5078a758cde4934cb",
+      "source": "android/shaders/build.py"
+    },
+    "android/shaders/msl2slang.py": {
+      "license": "MIT",
+      "sha256": "ae2d8f55d598adb86fd5d92c34583ee75e51f388627f0ee7ed05308347fa62f6",
+      "source": "android/shaders/msl2slang.py"
+    },
+    "android/shaders/patches.json": {
+      "license": "PolyForm-Noncommercial-1.0.0",
+      "sha256": "e24b19c4a3aa42bbe349b4bd13043cdcea88912e52fbecbc33ef69b90f4f1c86",
+      "source": "android/shaders/patches.json"
+    },
+    "android/shaders/prelude.slang": {
+      "license": "MIT",
+      "sha256": "61f430d5b07260967564fae7a4e5fa30cad3ee8e72abaac25f4a7bf1f6b0d6cb",
+      "source": "android/shaders/prelude.slang"
+    },
+    "android/shaders/slangc.py": {
+      "license": "MIT",
+      "sha256": "21668c3391ac74d44aaf02864b8d8a6744026d062dfda74789995d2c93de2808",
+      "source": "android/shaders/slangc.py"
+    },
+    "android/shaders/verify_layout.py": {
+      "license": "MIT",
+      "sha256": "43435da7378b517865fe88a077df57b7b45c452477ccce38f4b8fef51235bc07",
+      "source": "android/shaders/verify_layout.py"
     },
     "assets/Emerald/LICENSE": {
       "license": "CC-BY-NC-4.0",
