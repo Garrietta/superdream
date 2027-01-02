@@ -25,10 +25,10 @@ Known gaps:
 - One Outrage effect (`furyNight`) reads the picture it draws on and needs an extra Vulkan feature.
 - Overlapping outlines on the Fly map are not merged, so some shorelines may show inner lines.
 - Exporting saves has no Android screen yet.
-- People cannot be replaced with your own models, only Pokémon.
+- Your own characters don’t blink or show expressions, and the opening film and the trainer card keep the original ones.
 - TalkBack cannot read the game's own menus yet.
 
-## Your own models
+## Your own Pokémon models
 
 Home → **Use your own Pokémon models** takes `.glb` files, a `.zip`, a folder or the link to a public GitHub repository. Files are matched by National Pokédex number or name, such as `258.glb`, `mudkip.glb` or `258-shiny.glb`. They are downloaded and converted on the phone and never leave it. This repository contains none, and use only models you may use.
 
@@ -40,6 +40,18 @@ The original animates imported models of eight species. Here the others move as 
 ## Speed
 
 The log that the app can share has a line for every ten seconds of play: frames, the time for the game, the interface and each pass on the graphics chip. The picture is drawn with fewer pixels when the chip cannot keep up, down to 55 percent each way.
+
+## Your own characters
+
+Home → **Use your own character models** takes `.pmx` (MikuMikuDance), `.smd` and `.glb` files with their pictures, as a `.zip` or a folder. They stay on the phone, and this repository contains none. Use only models you may use. The code is in `swift/Cast`:
+
+- `Formats.swift` reads the three formats, and `Tidy.swift` removes see-through layers and unfolds mirrored pictures.
+- `Limbs.swift` recognises bones by name: Mixamo, VRM, Biped, Blender, MikuMikuDance and handheld games. A model without bones gets joints estimated from its shape.
+- `Body.swift` turns the figure to the front, lets its arms down, and works out standing, walking, throwing and cycling poses with the hands and feet where the game expects them.
+- `Roster.swift` says who can be replaced and matches files by name, such as `Steven.pmx` or `Hiker/model.smd`. Trainers of several classes share a figure in Emerald.
+- `Wardrobe.swift` is the screen's state and writes finished figures in the format of the graphics pack.
+
+`swift/Check/people.py` makes the invented figures that the automatic test uses.
 
 ## Build
 
@@ -57,7 +69,7 @@ The log that the app can share has a line for every ten seconds of play: frames,
 
 `shaders/patches.json` and the `EDITS` table in `swift/prepare.py` list the places where Android needs different code. Each must match the original exactly, so a changed original stops the build instead of going wrong quietly.
 
-On an Adreno 840 rooms and battles had no sunlight, roofs were blotchy and some eyes were black, while a software driver drew all of it right. `shaders/build.py` therefore changes three things in every shader. Whether they cure it still has to be confirmed on a phone:
+On an Adreno 840 rooms and battles had no sunlight, roofs were blotchy and some eyes were black, while a software driver drew all of it right. `shaders/build.py` therefore changes three things in every shader. Since then, recordings from that phone show sunlight, smooth roofs and coloured eyes. Which of the three cured what is unknown:
 
 - Shadow tests are worked out in the shader (`shadowTest` in `prelude.slang`) instead of with the built-in comparison. Chrome does the same on Qualcomm chips.
 - Each picture is bound together with its sampler. The black eyes repeat their picture, and have exactly the colors they would get if the driver used the clamping sampler of the same shader instead.

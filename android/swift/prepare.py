@@ -86,8 +86,13 @@ EDITS |= {
     "TakeStage.swift": [(f"event.duel.costumes[{k}]?.pack.usesPackRig == true ? 0", f"(event.duel.costumes[{k}]?.pack).map {{ $0.usesPackRig || PersonalMotion.expected[$0.species] != $0.joints }} == true ? 0") for k in ("own", "other")],
     "NPCTradeScene.swift": [("!mesh.usesPackRig,", "!mesh.usesPackRig, !mesh.joints.sharesMotion,")],
     "EmeraldProfile.swift": [("private(set) var mapID: Int32 = -1", "var mapID: Int32 = -1"), ("private(set) var region: Region?", "var region: Region?"), ("private var player: FieldActor?", "var player: FieldActor?")],
+    "HumanCatalog.swift": [("import Foundation\n", "import Foundation\nimport ReverieCast\n"), ("GenerationValue(loadAvailable)", "GenerationValue { ReveriePeople.dress(loadAvailable($0)) }")],
     "Renderer.swift": [("static let shadowSize = 3200", "static let shadowSize = 2048"), ("extension Renderer {\n  fileprivate func soften", "extension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\nextension Renderer {\n  fileprivate func soften"),
                        # The light check leaves out one thing after the other.
+                       # The player's own figure also stands in battles, where the game takes one from the pack of creatures.
+                       ("      if !stage || poses[8135] != nil || poses[8136] != nil, let profile {", "      let thrower = poses[410] != nil ? HumanCatalog.thrower : nil\n      if !stage || thrower != nil || poses[8135] != nil || poses[8136] != nil, let profile {"),
+                       ("for id in poses.keys where !stage || id == 8135 || id == 8136 {", "for id in poses.keys where !stage || id == 8135 || id == 8136 || (id == 410 && thrower != nil) {"),
+                       ("guard let url = (pitching ? WallyThrow.directory : props[id]) ??", "guard let url = (id == 410 && thrower != nil ? thrower : pitching ? WallyThrow.directory : props[id]) ??"),
                        ("    guard !ash, court == nil, !transform.active,", "    guard ReverieLight.mode != 1, !ash, court == nil, !transform.active,"),
                        ("    if cast == .moving, let stillMap, let stillCopy, let stillAlways {\n", "    Renderer.latest = self; let sunlight = frame.common.light; if !casting { frame.common.light.columns.3.z -= ReverieLight.distance }; defer { frame.common.light = sunlight }\n    if cast == .moving, let stillMap, let stillCopy, let stillAlways {\n"),
                        ("    var air = airy ? wind?.air ?? Wind.Air() : Wind.Air()\n", "    var air = airy && ReverieLight.mode != 2 ? wind?.air ?? Wind.Air() : Wind.Air()\n"),
@@ -197,6 +202,7 @@ def main():
         f = game / "Sources" / n if (game / "Sources" / n).exists() else game / n
         write(src / "Emerald" / n, port(f.read_text(), libc + ["EmeraldC"], n))
     for f in sorted((HERE / "Game").glob("*.swift")): write(src / "Emerald" / f.name, f.read_text())
+    for f in sorted((HERE / "Cast").glob("*.swift")): write(src / "ReverieCast" / f.name, f.read_text())
     for f in sorted((ios / "Import/GLB").glob("*.swift")): write(src / "ModelImport" / f.name, port(f.read_text(), libc, f.name))
     # The pack list names the oldest console it is for.
     version = re.search(r'APP_VERSION = "([\d.]+)"', (ios / "Console/build.py").read_text())[1]

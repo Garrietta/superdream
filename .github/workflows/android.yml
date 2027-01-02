@@ -146,8 +146,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          pip install --break-system-packages -q DracoPy || true; python3 android/swift/Check/samples.py /tmp/samples; find /tmp/support -maxdepth 2 -name "*.gba" -delete
-          timeout 1800 /tmp/reverie/.build/debug/reverie-check /tmp/support /tmp/assets /tmp/out models /tmp/samples 2>&1 | tail -80
+          pip install --break-system-packages -q DracoPy || true; python3 android/swift/Check/samples.py /tmp/samples; python3 android/swift/Check/people.py /tmp/samples; find /tmp/support -maxdepth 2 -name "*.gba" -delete
+          timeout 1800 /tmp/reverie/.build/debug/reverie-check /tmp/support /tmp/assets /tmp/out models people /tmp/samples 2>&1 | tail -110
       - name: Previews
         if: ${{ !cancelled() }}
         run: python3 android/swift/preview.py /tmp/out

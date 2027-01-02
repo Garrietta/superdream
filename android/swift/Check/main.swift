@@ -18,7 +18,7 @@ MainActor.assumeIsolated {
     let end = CACurrentMediaTime() + seconds
     while CACurrentMediaTime() < end {
       now = max(now + 1 / 60.0, CACurrentMediaTime()); _ = reverieFrame(now, now + 1 / 60.0, 60)
-      for e in ReverieTest.events() { let k = e["event"] as? String ?? ""; if k == "models" { var s = e; s["rows"] = nil; print("event", s); if let r = e["rows"] as? [[String: Any]], !r.isEmpty { print("  first of \(r.count):", r[0]) } } else if k != "progress", k != "wave", k != "tick" { print("event", e) }; if k == "error" { fail("\(e["text"] ?? "")") }; if done(e) { return e } }
+      for e in ReverieTest.events() { let k = e["event"] as? String ?? ""; if k == "models" || k == "people" { var s = e; s["rows"] = nil; print("event", s); if let r = e["rows"] as? [[String: Any]], !r.isEmpty { print("  first of \(r.count):", r[0]) } } else if k != "roster", k != "progress", k != "wave", k != "tick" { print("event", e) }; if k == "error" { fail("\(e["text"] ?? "")") }; if done(e) { return e } }
       usleep(2000)
     }
     return nil
@@ -61,6 +61,22 @@ MainActor.assumeIsolated {
           if until("installed", 900) != nil { step("installed"); ReverieTest.ask(["do": "models", "act": "close"]); ReverieTest.ask(["do": "models", "act": "open"])
             if let s = until("source") { step("the game now uses \(s["mine"] ?? 0) of them"); if s["mine"] as? Int != list.count - 1 { fail("the models are not in use") } }
             ReverieTest.ask(["do": "models", "act": "remove"]); if let s = run(600, until: { $0["event"] as? String == "models" && $0["stage"] as? String == "source" && $0["busy"] == nil && $0["mine"] as? Int == 0 }) { step("removed, \(s["mine"] ?? 0) left") } else { fail("the models did not go away") } } } } }
+  }
+  // The player's own people: invented figures in every format are matched, prepared and then stand in the world.
+  if steps.contains("people"), let folder = args.last {
+    ReverieTest.standIn(true); ReverieTest.ask(["do": "import", "path": folder + "/blank.gba"]); _ = run(600) { $0["event"] as? String == "status" && $0["busy"] as? Bool == false && $0["pack"] as? Bool == true }; ReverieTest.ask(["do": "people", "act": "open"])
+    @MainActor func until(_ stage: String, _ seconds: Double = 300, _ more: @escaping ([String: Any]) -> Bool = { _ in true }) -> [String: Any]? { let e = run(seconds) { $0["event"] as? String == "people" && ($0["trouble"] != nil || $0["stage"] as? String == stage && $0["busy"] == nil && more($0)) }; if e?["trouble"] != nil || e == nil { fail("people: no \(stage): \(e ?? [:])"); return nil }; return e }
+    if until("source") != nil { step("people open"); ReverieTest.ask(["do": "people", "act": "scan", "paths": [folder + "/people"]])
+      if let m = until("matches", 300, { ($0["rows"] as? [[String: Any]])?.allSatisfy { $0["face"] as? String != "" } == true }) { step("matched \(m["chosen"] ?? 0) people in \(m["files"] ?? 0) files"); if m["chosen"] as? Int != 4 { fail("wrong matches: \(m["rows"] ?? "")") }; ReverieTest.ask(["do": "people", "act": "convert"])
+        if let c = until("installed", 900) { step("prepared \(c["chosen"] ?? 0), failed \(c["failed"] ?? 0)"); if c["chosen"] as? Int != 4 { fail("not everyone was prepared") }; for r in c["rows"] as? [[String: Any]] ?? [] { print("  ", r["name"] ?? "", "|", r["note"] ?? ""); if let f = r["face"] as? String, !f.isEmpty { try? FileManager.default.copyItem(atPath: f, toPath: "\(out)/person-\(r["id"] ?? "").png") } } } }
+      ReverieTest.ask(["do": "people", "act": "close"]); _ = run(0.5)
+      do {
+        guard let studio = try ReverieTest.studio(folder + "/blank.gba", 936, 1480) else { throw CocoaError(.fileNoSuchFile) }
+        let (image, _) = try studio.show(map: 0x900, x: 10, z: 9, people: [.init(1001, 36, 8.6, 9.6, 0.3), .init(1002, 58, 11.4, 9.6, -0.3), .init(1003, 64, 8.6, 11, 0.9, step: 0.05), .init(1004, 1, 11.6, 11.4, 1.1, step: 0.6)]); ReverieTest.write(image, "\(out)/people-town.png")
+        let (battle, _) = try studio.battle(size: (936, 1480), throwing: 6); ReverieTest.write(battle, "\(out)/people-battle.png"); step("people drawn")
+      } catch { fail("people: \(error)") }
+      ReverieTest.ask(["do": "people", "act": "open"]); _ = run(0.5); ReverieTest.ask(["do": "people", "act": "remove"]); if run(30, until: { $0["event"] as? String == "people" && $0["mine"] as? Int == 0 }) == nil { fail("the people did not go away") }; ReverieTest.ask(["do": "people", "act": "close"])
+    }
   }
   if steps.contains("play"), let rom = args.last, rom.hasSuffix(".gba") {
     ReverieTest.standIn(true); ReverieTest.ask(["do": "import", "path": rom]); _ = run(2); ReverieTest.ask(["do": "play"])

@@ -29,9 +29,11 @@ let package = Package(
     game("MetalCore", apple), game("Meadow", apple + ["MetalCore"]),
     game("CartridgeUI", apple + ["CartridgeCore"], ["CONSOLE_MODULE"]),
     game("ModelImport", apple + ["DracoBridge"]),
-    game("Emerald", apple + ["ModelImport", "CartridgeUI", "MetalCore", "Meadow", "EmeraldC"], ["EMERALD_PACKAGE"]),
+    // People from the player's own model files.
+    .target(name: "ReverieCast", dependencies: ["ModelImport", "ImageIO", "CoreGraphics", "simd", "ReverieLibc"], swiftSettings: old),
+    game("Emerald", apple + ["ModelImport", "ReverieCast", "CartridgeUI", "MetalCore", "Meadow", "EmeraldC"], ["EMERALD_PACKAGE"]),
     // The Android side.
-    .target(name: "ReverieHost", dependencies: apple + ["Emerald", "CartridgeUI", "RvGPU", "CartridgeCore", "CReverie"], swiftSettings: old, linkerSettings: [.unsafeFlags(native)]),
+    .target(name: "ReverieHost", dependencies: apple + ["Emerald", "ReverieCast", "CartridgeUI", "RvGPU", "CartridgeCore", "CReverie"], swiftSettings: old, linkerSettings: [.unsafeFlags(native)]),
     .executableTarget(name: "ReverieCheck", dependencies: ["ReverieHost"], swiftSettings: old),
   ]
 )

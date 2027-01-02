@@ -53,6 +53,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private lateinit var screen: SurfaceView
     private lateinit var home: HomeView
     private lateinit var models: ModelsView
+    private lateinit var people: ModelsView; private var roster = listOf<Pair<Int, String>>()
     private val vibrator by lazy { getSystemService(VibratorManager::class.java) }
     private var started = false; private var visible = false; private var playing = false; private var keys = 0; private var stickX = 0f; private var stickY = 0f
     private var fold = FloatArray(4); private var older = false
@@ -66,9 +67,10 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         super.onCreate(state)
         window.setDecorFitsSystemWindows(false)
         screen = SurfaceView(this).apply { holder.addCallback(this@MainActivity); isFocusable = true; isFocusableInTouchMode = true }
-        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share, { smooth = !smooth; pace() }, { calm = !calm; camera() }, ::openModels, ::checkLight)
+        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share, { smooth = !smooth; pace() }, { calm = !calm; camera() }, ::openModels, ::openPeople, ::checkLight)
         models = ModelsView(this, ::model, ::pickModels, { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 3) }, ::askLink, ::closeModels).apply { visibility = View.GONE }
-        setContentView(FrameLayout(this).apply { addView(screen, MATCH_PARENT, MATCH_PARENT); addView(home, MATCH_PARENT, MATCH_PARENT); addView(models, MATCH_PARENT, MATCH_PARENT) })
+        people = ModelsView(this, ::person, { pickFiles(4) }, { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 5) }, {}, ::closePeople, true, ::askWho, ::askDrop).apply { visibility = View.GONE }
+        setContentView(FrameLayout(this).apply { addView(screen, MATCH_PARENT, MATCH_PARENT); addView(home, MATCH_PARENT, MATCH_PARENT); addView(models, MATCH_PARENT, MATCH_PARENT); addView(people, MATCH_PARENT, MATCH_PARENT) })
         screen.setOnTouchListener { _, e -> touch(e); true }
         window.decorView.setOnApplyWindowInsetsListener { v, i -> v.post { edges() }; v.onApplyWindowInsets(i) }
         onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
@@ -102,6 +104,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
                 "imported" -> if (!e.optTrue("emerald")) home.fail("That isn’t the Emerald version this app knows. It needs the original English release (SHA-1 f3ae0881…).") else home.note("${e.getString("title")} added.")
                 "error" -> home.fail(e.getString("text"))
                 "models" -> models.show(e)
+                "people" -> people.show(e)
+                "roster" -> roster = e.getJSONArray("people").let { l -> List(l.length()) { l.getJSONObject(it).run { getInt("id") to getString("name") } } }
                 "alert" -> alert(e)
                 "library" -> leave()
                 "light" -> keepLight(e)
@@ -141,7 +145,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     }
     private val proven = Runnable { if (playing && visible) thread { runCatching { Files.worked(this) } } }
     private fun leave() { screen.removeCallbacks(proven); ask("leave"); playing = false; home.visibility = View.VISIBLE; Game.sound(false); awake(false); window.insetsController?.show(WindowInsets.Type.systemBars()); ask("status") }
-    private fun back() { if (playing) leave() else if (models.visibility == View.VISIBLE) models.back() else finish() }
+    private fun back() { if (playing) leave() else if (models.visibility == View.VISIBLE) models.back() else if (people.visibility == View.VISIBLE) people.back() else finish() }
 
     // Light check: one picture with the same place drawn in six ways, for finding faults in the light on this phone.
     private fun checkLight() {
@@ -167,7 +171,51 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private fun model(what: String, build: JSONObject.() -> Unit) = ask("models") { put("act", what); build() }
     private fun openModels() { models.visibility = View.VISIBLE; awake(true); model("open") {} }
     private fun closeModels() { models.visibility = View.GONE; awake(false); model("close") {}; ask("status") }
-    private fun pickModels() = startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 2)
+    private fun pickModels() = pickFiles(2)
+    private fun pickFiles(request: Int) = startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), request)
+
+    // The player's own people
+    private val arrivals by lazy { File(filesDir, "Incoming people") }
+    private fun person(what: String, build: JSONObject.() -> Unit) = ask("people") { put("act", what); build() }
+    private fun openPeople() { people.visibility = View.VISIBLE; awake(true); person("open") {} }
+    private fun closePeople() { people.visibility = View.GONE; awake(false); person("close") {}; thread { arrivals.deleteRecursively() }; ask("status") }
+    /** One model may stand for several people. */
+    private fun askWho(id: String, file: String, now: List<Int>) {
+        val on = BooleanArray(roster.size) { roster[it].first in now }
+        AlertDialog.Builder(this).setTitle("Who is ${file.substringAfterLast('/')}?").setMultiChoiceItems(Array(roster.size) { roster[it].second }, on) { _, i, yes -> on[i] = yes }
+            .setPositiveButton("Done") { _, _ -> person("choose") { put("id", id); put("who", JSONArray(roster.filterIndexed { i, _ -> on[i] }.map { it.first })) } }.setNeutralButton("Nobody") { _, _ -> person("choose") { put("id", id); put("who", JSONArray()) } }.setNegativeButton("Cancel", null).show()
+    }
+    private fun askDrop(id: String, name: String) { AlertDialog.Builder(this).setTitle(name).setMessage("Take your model out and use the one that comes with the graphics?").setPositiveButton("Take out") { _, _ -> person("remove") { put("id", id) } }.setNegativeButton("Keep", null).show() }
+    private val shapes = setOf("pmx", "smd", "glb"); private val paints = setOf("png", "jpg", "jpeg", "bmp", "tga", "webp")
+    /** Copies models and their pictures into the app. Archives are opened, each into a folder with its own name. */
+    private fun welcome(picked: List<Uri>, tree: Boolean) {
+        people.copying(0, 0)
+        thread {
+            val r = runCatching {
+                arrivals.deleteRecursively(); arrivals.mkdirs(); val found = ArrayList<Pair<Uri, String>>(); val wanted = shapes + paints + "zip"
+                if (tree) walk(picked[0], DocumentsContract.getTreeDocumentId(picked[0]), "", found, 0, wanted) else for (u in picked) found.add(u to (nameOf(u) ?: "model.glb"))
+                val good = found.filter { ending(it.second) in wanted }
+                require(good.any { ending(it.second) in shapes + "zip" }) { if (found.any { ending(it.second) in setOf("rar", "7z") }) "Reverie opens .zip archives. Unpack .rar and .7z files first, for example in My Files, and choose the folder." else "There are no .pmx, .smd or .glb models in what you chose. Other formats, such as .fbx, .dae or .mdl, can be turned into .glb with Blender." }
+                var room = 3L shl 30
+                for ((i, f) in good.withIndex()) {
+                    runOnUiThread { people.copying(i, good.size) }; val to = File(arrivals, clean(f.second)); to.parentFile?.mkdirs()
+                    contentResolver.openInputStream(f.first)!!.use { a -> to.outputStream().use { b -> room = pour(a, b, room) } }
+                    if (ending(f.second) == "zip") { room = open(to, File(to.path.dropLast(4)), shapes + paints, room); to.delete() }
+                }
+            }
+            runOnUiThread { r.onSuccess { people.copied(); person("scan") { put("paths", JSONArray().put(arrivals.path)) } }.onFailure { arrivals.deleteRecursively(); people.fail(it.message ?: "Couldn’t read those files.") } }
+        }
+    }
+    private fun ending(n: String) = n.substringAfterLast('.', "").lowercase()
+    private fun clean(n: String) = n.replace('\\', '/').split('/').filter { it.isNotBlank() && it != "." && it != ".." }.joinToString("/") { it.replace(Regex("""[\p{Cntrl}:]"""), "_") }.ifEmpty { "model" }
+    private fun pour(a: java.io.InputStream, b: java.io.OutputStream, room: Long): Long { var left = room; val buffer = ByteArray(1 shl 18); while (true) { val n = a.read(buffer); if (n < 0) return left; left -= n; require(left > 0) { "These models take more than 3 GB. Choose fewer at a time." }; b.write(buffer, 0, n) } }
+    /** Older archives hold Japanese names in an encoding of their own. */
+    private fun open(zip: File, into: File, wanted: Set<String>, room: Long): Long {
+        fun all(set: java.nio.charset.Charset): Long { var left = room; var count = 0
+            java.util.zip.ZipFile(zip, set).use { z -> for (e in z.entries()) { if (e.isDirectory || ending(e.name) !in wanted) continue; require(++count < 20_000) { "This archive holds too many files." }
+                val to = File(into, clean(e.name)); require(to.canonicalPath.startsWith(into.canonicalPath + File.separator)) { "This archive is damaged." }; to.parentFile?.mkdirs(); z.getInputStream(e).use { a -> to.outputStream().use { b -> left = pour(a, b, left) } } } }; return left }
+        return try { all(Charsets.UTF_8) } catch (e: java.util.zip.ZipException) { if (e.message?.contains("encod", true) == true || e.message?.contains("name", true) == true) { into.deleteRecursively(); all(java.nio.charset.Charset.forName("Shift_JIS")) } else throw IllegalArgumentException("${zip.name} can’t be opened. It may be damaged or locked with a password.") } catch (e: IllegalArgumentException) { if (e.message?.contains("malformed", true) != true) throw e; into.deleteRecursively(); all(java.nio.charset.Charset.forName("Shift_JIS")) }
+    }
     private fun askLink() {
         val field = EditText(this).apply { hint = "https://github.com/owner/project"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI }
         AlertDialog.Builder(this).setTitle("Public GitHub link").setMessage("The app reads the list of .glb files there and downloads only those you choose.").setView(field)
@@ -179,7 +227,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         thread {
             val r = runCatching {
                 incoming.deleteRecursively(); incoming.mkdirs(); val found = ArrayList<Pair<Uri, String>>()
-                if (tree) walk(picked[0], DocumentsContract.getTreeDocumentId(picked[0]), "", found, 0) else for (u in picked) found.add(u to (nameOf(u) ?: "model.glb"))
+                if (tree) walk(picked[0], DocumentsContract.getTreeDocumentId(picked[0]), "", found, 0, setOf("glb")) else for (u in picked) found.add(u to (nameOf(u) ?: "model.glb"))
                 val good = found.filter { (_, n) -> n.substringAfterLast('.').lowercase() in (if (tree) listOf("glb") else listOf("glb", "zip", "dreampack", "prismpack")) }
                 require(good.isNotEmpty()) { "There are no .glb files in what you chose. Other model formats have to be turned into .glb first, for example with Blender." }
                 val single = good.singleOrNull()?.second?.substringAfterLast('.')?.lowercase(); require(single != null || good.all { it.second.lowercase().endsWith(".glb") }) { "Choose either .glb files or one .zip." }
@@ -194,11 +242,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
             runOnUiThread { r.onSuccess { (kind, paths) -> models.copied(); model("scan") { put("kind", kind); put("paths", JSONArray(paths)) } }.onFailure { incoming.deleteRecursively(); models.fail(it.message ?: "Couldn’t read those files.") } }
         }
     }
-    private fun walk(tree: Uri, id: String, at: String, out: ArrayList<Pair<Uri, String>>, depth: Int) {
+    private fun walk(tree: Uri, id: String, at: String, out: ArrayList<Pair<Uri, String>>, depth: Int, wanted: Set<String>) {
         if (depth > 12 || out.size > 20_000) return
         contentResolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)?.use { c ->
             while (c.moveToNext()) { val child = c.getString(0); val name = c.getString(1) ?: continue
-                if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) walk(tree, child, "$at$name/", out, depth + 1) else if (name.lowercase().endsWith(".glb")) out.add(DocumentsContract.buildDocumentUriUsingTree(tree, child) to at + name) }
+                if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) walk(tree, child, "$at$name/", out, depth + 1, wanted) else if (ending(name) in wanted) out.add(DocumentsContract.buildDocumentUriUsingTree(tree, child) to at + name) }
         }
     }
     private fun nameOf(u: Uri) = contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
@@ -208,6 +256,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     override fun onActivityResult(request: Int, result: Int, data: Intent?) {
         super.onActivityResult(request, result, data)
         if (result == RESULT_OK && request == 2) { val many = data?.clipData; bring(if (many != null) List(many.itemCount) { many.getItemAt(it).uri } else listOfNotNull(data?.data).ifEmpty { return }, false); return }
+        if (result == RESULT_OK && request == 4) { val many = data?.clipData; welcome(if (many != null) List(many.itemCount) { many.getItemAt(it).uri } else listOfNotNull(data?.data).ifEmpty { return }, false); return }
+        if (result == RESULT_OK && request == 5) { welcome(listOf(data?.data ?: return), true); return }
         if (result == RESULT_OK && request == 3) { bring(listOf(data?.data ?: return), true); return }
         val u = data?.data ?: return; if (request != 1 || result != RESULT_OK) return; home.say("Checking the game…")
         thread {

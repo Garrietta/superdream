@@ -7,6 +7,7 @@ import CoreHaptics
 import ReverieLibc
 import Emerald
 import MetalKit
+import ReverieCast
 import RvGPU
 
 @MainActor final class Host {
@@ -57,9 +58,31 @@ import RvGPU
     }
   }
 
+  /// The screen for the player's own people, while it is open.
+  private var wardrobe: ReverieWardrobe?
+  private func people(_ q: [String: Any]) {
+    let act = q["act"] as? String, id = q["id"] as? String ?? ""
+    if act == "open" {
+      guard game == nil, let c = ready, cartridge != nil else { tell("people", ["people": true, "stage": "closed", "trouble": "Add your game and the 3D graphics first."]); return }
+      let w = wardrobe ?? ReverieWardrobe(c); wardrobe = w; w.open(); tell("roster", ["people": ReverieWardrobe.roster]); return
+    }
+    guard let w = wardrobe else { return }
+    switch act {
+    case "scan": w.scan((q["paths"] as? [String] ?? []).map { URL(fileURLWithPath: $0) })
+    case "choose": w.choose(id, q["who"] as? [Int] ?? [])
+    case "all": q["on"] as? Bool == true ? w.suggest() : w.clear()
+    case "convert": w.convert()
+    case "remove": w.remove(Int(id))
+    case "back": w.back()
+    case "cancel": w.cancel()
+    case "close": w.close(); wardrobe = nil
+    default: break
+    }
+  }
+
   func start(support: String, assets: String, version: String, validate: Bool) -> String? {
     ReverieFolders.support = URL(fileURLWithPath: support, isDirectory: true); ReverieFolders.assets = URL(fileURLWithPath: assets, isDirectory: true); ReverieFolders.version = version
-    ReverieFonts.directory = ReverieFolders.assets.appendingPathComponent("fonts", isDirectory: true); ReverieShelf.open([Self.package])
+    ReverieFonts.directory = ReverieFolders.assets.appendingPathComponent("fonts", isDirectory: true); ReverieShelf.open([Self.package]); EmeraldPeople.prepare()
     do {
       try FileManager.default.createDirectory(at: ReverieFolders.support, withIntermediateDirectories: true)
       // The app puts older shaders here when the driver crashed on the new ones.
@@ -99,7 +122,7 @@ import RvGPU
     window.hinge = f.insetBy(dx: f.width < 16 ? (f.width - 16) / 2 : 0, dy: f.height < 16 ? (f.height - 16) / 2 : 0)
   }
   func frame(_ now: Double, _ next: Double, _ rate: Double) -> Bool {
-    let step = max(1 / rate, 1 / pace) * ReveriePicture.stride; if now - ran < step - 0.5 / rate { return false }; keepTime(now - ran, step, now); ran = now; let rate = 1 / step; if let models, now - asked > 0.15 { asked = now; if let n = models.news() { tell("models", n) } }
+    let step = max(1 / rate, 1 / pace) * ReveriePicture.stride; if now - ran < step - 0.5 / rate { return false }; keepTime(now - ran, step, now); ran = now; let rate = 1 / step; if let models, now - asked > 0.15 { asked = now; if let n = models.news() { tell("models", n) } }; if let wardrobe, now - asked > 0.15 { asked = now; if let n = wardrobe.news() { tell("people", n) } }
     CADisplayLink.screenRate = rate; let begun = CACurrentMediaTime(), work = processorTime(); RunLoop.main.run(until: Date.distantPast)
     window.tick(now, next: now + 1 / rate); check(now); let told = CACurrentMediaTime(), worked = processorTime(); spent.game += told - begun; spent.busy += worked - work; ticks += 1; defer { measure(now, CACurrentMediaTime() - begun) }
     guard let surface, let compositor, compositor.needed(window.layer), let raw = rvSurfaceNext(surface) else { return false }; let open = CACurrentMediaTime(); spent.window += open - told
@@ -156,6 +179,7 @@ import RvGPU
     case "leave": leave()
     case "light": checking = Check()
     case "models": model(q)
+    case "people": people(q)
     case "pace": pace = q["fps"] as? Double ?? Double(q["fps"] as? Int ?? 60); ReveriePicture.limit = q["full"] as? Bool == true ? 1e9 : 3.0e6
     case "camera": ReverieCamera.calm = q["calm"] as? Bool ?? true
     case "heat": ProcessInfo.reportedThermalState = .init(rawValue: min(3, q["level"] as? Int ?? 0)) ?? .nominal; ProcessInfo.reportedPowerSaving = q["saving"] as? Bool ?? false

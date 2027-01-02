@@ -10,7 +10,7 @@ import simd
 @MainActor public final class ReverieStudio {
   private let renderer: Renderer, view: MTKView, profile = EmeraldProfile(), game: Session
   private var time = 100.0
-  public struct Person { let id: Int32, graphic: Int32, at: SIMD2<Float>, yaw: Float; public init(_ id: Int32, _ graphic: Int32, _ x: Float, _ z: Float, _ yaw: Float) { (self.id, self.graphic, at, self.yaw) = (id, graphic, SIMD2(x, z), yaw) } }
+  public struct Person { let id: Int32, graphic: Int32, at: SIMD2<Float>, yaw: Float, step: Float?; public init(_ id: Int32, _ graphic: Int32, _ x: Float, _ z: Float, _ yaw: Float, step: Float? = nil) { (self.id, self.graphic, at, self.yaw, self.step) = (id, graphic, SIMD2(x, z), yaw, step) } }
   public enum Failure: Error { case device, town, pipelines, picture }
 
   public init(content: URL, rom: URL, width: Int, height: Int) throws {
@@ -30,13 +30,14 @@ import simd
     if profile.region == nil && map != Region.town { print("no region for", map) }
     var hero = FieldActor(); hero.id = 255; hero.x = x; hero.z = z; hero.face = 1; hero.phase = 1; profile.player = hero
     profile.follow.position = SIMD2(x, z); profile.poses = [255: Pose(position: SIMD2(x, z), graphic: 0, yaw: 0.6)]
-    for p in people { profile.poses[p.id] = Pose(position: p.at, graphic: p.graphic, yaw: p.yaw) }
+    for p in people { var q = Pose(position: p.at, graphic: p.graphic, yaw: p.yaw); if let s = p.step { q.phase = s * 2 * .pi; q.weight = 1 }; profile.poses[p.id] = q }
     return try draw(frames)
   }
   /// The first battle of the game, whose meadow and creatures come with the graphics: Mudkip on the left, Zigzagoon on the right.
-  public func battle(size: (Int, Int), frames: Int = 6) throws -> (CGImage, [Double]) {
+  public func battle(size: (Int, Int), frames: Int = 6, throwing: Float? = nil) throws -> (CGImage, [Double]) {
     view.drawableSize = CGSize(width: size.0, height: size.1); let e = profile.encounter; e.mode = 3; e.ally.species = 283; e.foe.species = 288; e.tick = 900
     profile.mapID = 0x1000; profile.region = nil; profile.poses = [255: Pose(position: SIMD2(7.4, 17.4), graphic: 0, yaw: 2.4), 283: Pose(position: SIMD2(8.7, 16), graphic: nil, yaw: 2.2), 288: Pose(position: SIMD2(11.6, 13.7), graphic: nil, yaw: -0.9)]
+    if let throwing { profile.poses[410] = Pose(position: SIMD2(8.1, 15.2), graphic: nil, yaw: 2.2, phase: throwing) }
     defer { e.mode = 0 }; return try draw(frames)
   }
   private func draw(_ frames: Int) throws -> (CGImage, [Double]) {
