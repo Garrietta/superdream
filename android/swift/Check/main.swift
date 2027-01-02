@@ -65,4 +65,5 @@ MainActor.assumeIsolated {
   }
   #endif
 }
-print(bad == 0 ? "all checks passed" : "\(bad) checks failed"); exit(bad == 0 ? 0 : 1)
+print(bad == 0 ? "all checks passed" : "\(bad) checks failed"); fflush(stdout)
+_exit(bad == 0 ? 0 : 1)   // At once: the graphics driver must not be taken down under the thread that still watches it.

@@ -469,7 +469,7 @@
     },
     "android/swift/Check/main.swift": {
       "license": "MIT",
-      "sha256": "755f2c03b653ce9152facaa1ffe5610a5bdf88a5ffc72d704ba92b76b0375542",
+      "sha256": "0a43e9c70002652a76924ce909c2d40552a293ecc724e4ce9e03c81a20825797",
       "source": "android/swift/Check/main.swift"
     },
     "android/swift/Console/Android.swift": {
