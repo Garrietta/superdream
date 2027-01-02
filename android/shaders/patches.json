@@ -27,7 +27,17 @@
   ],
   "Wind.h": [
     {
-      "why": "Indoors and in battles there are no clouds. A choice instead of an early return, which Adreno's compiler answered with no sun at all.",
+      "why": "One way out of each function, or Adreno's compiler gives wrong light: indoors, in battles and in blocks of pixels on roofs.",
+      "find": "if (any(offset < 0.f) || any(offset >= 32.f)) return windNoise(p,k);",
+      "use": "float result; if (any(offset < 0.f) || any(offset >= 32.f)) result = windNoise(p,k); else {"
+    },
+    {
+      "why": "The other way, ending in the same place.",
+      "find": "return mix(mix(v.x,v.y,u.x),mix(v.z,v.w,u.x),u.y);",
+      "use": "result = mix(mix(v.x,v.y,u.x),mix(v.z,v.w,u.x),u.y); } return result;"
+    },
+    {
+      "why": "Indoors and in battles there are no clouds. A choice instead of an early return.",
       "find": "if (air.at.w <= 0.f) return 1.f;",
       "use": ""
     },

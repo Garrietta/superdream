@@ -57,4 +57,4 @@ The log that the app can share has a line for every ten seconds of play: frames,
 
 `shaders/patches.json` and the `EDITS` table in `swift/prepare.py` list the places where Android needs different code. Each must match the original exactly, so a changed original stops the build instead of going wrong quietly.
 
-Shaders are compiled without folding their functions into one. Folded, they gave wrong light on an Adreno 840, in blocks of pixels or all over the screen.
+An Adreno 840 showed wrong light where a small shader function returned early, so some functions are patched to have one way out. Compiling the shaders with their functions kept apart (`-O0`) made the driver's own compiler crash.

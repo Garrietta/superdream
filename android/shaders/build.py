@@ -205,9 +205,7 @@ def wrapper(unit, e, groups):
     return "\n".join(decls) + "\n" + code, dict(stage=stage, buffers=bufs, textures=texs, group=groups.get(e["name"], [8, 8, 1]))
 
 
-# Functions stay functions. Folded into one, each early return becomes a jump out of a switch with a single case, which is
-# correct but rare, and rooms and battles came out without any sun on an Adreno 840. Drivers fold functions themselves.
-FLAGS = "-target spirv -profile spirv_1_5 -fvk-use-entrypoint-name -matrix-layout-row-major -O0 -ignore-capabilities -warnings-disable 30081,15205,30856,41012,41016".split()
+FLAGS = "-target spirv -profile spirv_1_5 -fvk-use-entrypoint-name -matrix-layout-row-major -O2 -ignore-capabilities -warnings-disable 30081,15205,30856,41012,41016".split()
 def compile_one(job):
     src, name, stage, out = job
     import slangc
