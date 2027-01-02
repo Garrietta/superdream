@@ -1,6 +1,7 @@
 // Small system calls Swift cannot make itself.
 #pragma once
 #define _GNU_SOURCE
+#include <sys/xattr.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <sys/syscall.h>

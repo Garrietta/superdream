@@ -46,8 +46,8 @@ EDITS |= {
 # What the scene test sets by hand and looks at (android/swift/Game/Studio.swift).
 EDITS |= {
     "Session.swift": [("import enum PlatformKit.QuickResume\n", "")],
-    # Linux keeps an attribute's name in a space of its own and takes no position in it.
-    "QuickResume.swift": [('"com.superdream.battery"', '"user.superdream.battery"'), ("getxattr(resume.path, attribute, $0.baseAddress, $0.count, 0, 0)", "getxattr(resume.path, attribute, $0.baseAddress, $0.count)"), ("setxattr(draft.path, attribute, $0.baseAddress, $0.count, 0, 0)", "setxattr(draft.path, attribute, $0.baseAddress, $0.count, 0)")],
+    # Linux keeps an attribute's name in a space of its own.
+    "QuickResume.swift": [('"com.superdream.battery"', '"user.superdream.battery"')],
     "EmeraldPersonal.swift": [("guard data.count == 1 << 24, digest(data) == TerrainCartridge.revision else {", "#if REVERIE_TEST\n    let known = ReverieShelf.standIn != nil\n#else\n    let known = digest(data) == TerrainCartridge.revision\n#endif\n    guard data.count == 1 << 24, known else {")],
     "EmeraldProfile.swift": [("private(set) var mapID: Int32 = -1", "var mapID: Int32 = -1"), ("private(set) var region: Region?", "var region: Region?"), ("private var player: FieldActor?", "var player: FieldActor?")],
     "Renderer.swift": [("extension Renderer {\n  fileprivate func soften", "#if REVERIE_TEST\nextension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\n#endif\nextension Renderer {\n  fileprivate func soften"),

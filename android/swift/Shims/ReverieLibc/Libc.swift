@@ -51,3 +51,7 @@ public enum ReveriePicture {
   nonisolated(unsafe) public static var limit = 3.0e6
   public static func share(_ width: Int, _ height: Int) -> Double { min(1, (limit / Double(max(1, width * height))).squareRoot()) }
 }
+
+/// Notes on a file, called the way Apple does, with a position that Linux doesn't have.
+public func getxattr(_ path: String, _ name: String, _ value: UnsafeMutableRawPointer?, _ size: Int, _ position: UInt32, _ options: Int32) -> Int { Int(CReverie.getxattr(path, name, value, size)) }
+public func setxattr(_ path: String, _ name: String, _ value: UnsafeRawPointer?, _ size: Int, _ position: UInt32, _ options: Int32) -> Int32 { value.map { CReverie.setxattr(path, name, $0, size, 0) } ?? -1 }

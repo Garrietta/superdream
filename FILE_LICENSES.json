@@ -414,7 +414,7 @@
     },
     "android/native/support.h": {
       "license": "MIT",
-      "sha256": "7ed7301d0c11c37322adf1601199060122158365db2546188cf9081d44934afe",
+      "sha256": "c10ccd8b43033d5a5a2e807e511bcc00843948847a5b08b57bccfe5792ea27e8",
       "source": "android/native/support.h"
     },
     "android/native/vector_image.c": {
@@ -614,7 +614,7 @@
     },
     "android/swift/Shims/ReverieLibc/Libc.swift": {
       "license": "MIT",
-      "sha256": "ecf3f1ddf70593584a431d0bddeaeda50c3c4ef465b966ad940ee0ff237a3feb",
+      "sha256": "7ea1207a0a62983d9f53596777374590c53b452a2b7d2e58d1d159e4b1f37b81",
       "source": "android/swift/Shims/ReverieLibc/Libc.swift"
     },
     "android/swift/Shims/SwiftUI/SwiftUI.swift": {
@@ -674,7 +674,7 @@
     },
     "android/swift/prepare.py": {
       "license": "MIT",
-      "sha256": "699e3d665ba8d9c6c469e0b2526f06366d2bda426e1b11f3c11aa27be3f6faa2",
+      "sha256": "20a3eebddaa7b7dc70f5bd764a90eb8517acd9e085b2e2af24dc37e7ce5f8619",
       "source": "android/swift/prepare.py"
     },
     "android/swift/preview.py": {
