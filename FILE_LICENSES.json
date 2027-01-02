@@ -499,7 +499,7 @@
     },
     "android/swift/Cast/Tidy.swift": {
       "license": "MIT",
-      "sha256": "3b8c98e18aee0aaa541becad6f4dcd66f69769b57a6b8f624fba6ffd8b614aad",
+      "sha256": "dfbafae3e0e20b2d3f96d3bdd3a10f2009df3181ed3c6031db75221212b8fdda",
       "source": "android/swift/Cast/Tidy.swift"
     },
     "android/swift/Cast/Wardrobe.swift": {
