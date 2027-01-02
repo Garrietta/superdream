@@ -18,14 +18,28 @@ It needs an arm64 phone with Android 13 and Vulkan 1.3, your own Pokémon Emeral
 
 ## What has been checked
 
-GitHub's ARM machines run the same game code on a software Vulkan driver after every change. There it installs the real graphics pack, draws the interface, and boots the project's homebrew sample, presses a key on the screen, leaves and comes back. Sound and vibration are not checked there. An emulator then installs the app and opens its first screen. It stops there, because the emulator's driver lacks a Vulkan feature the game needs. No cartridge is available there, so the 3D world itself has to be checked on a phone by someone who owns the game.
+GitHub's ARM machines run the same game code on a software Vulkan driver after every change. There it installs the real graphics pack, draws the interface, and boots the project's homebrew sample, presses a key on the screen, leaves and comes back. Sound and vibration are not checked there. An emulator then installs the app and opens its first screen. It stops there, because the emulator's driver lacks a Vulkan feature the game needs. It also draws four places of the 3D world and one wide view from scenes set by hand, and takes a few invented models through the whole import. No cartridge is available there, so battles and everything that depends on the story have to be checked on a phone by someone who owns the game.
 
 Known gaps:
 
 - One Outrage effect (`furyNight`) reads the picture it draws on and needs an extra Vulkan feature.
 - Overlapping outlines on the Fly map are not merged, so some shorelines may show inner lines.
-- Importing your own 3D models and exporting saves have no Android screen yet.
+- Exporting saves has no Android screen yet.
+- People cannot be replaced with your own models, only Pokémon.
 - TalkBack cannot read the game's own menus yet.
+
+## Your own models
+
+Home → **Use your own Pokémon models** takes `.glb` files, a `.zip`, a folder or the link to a public GitHub repository. Files are matched by National Pokédex number or name, such as `258.glb`, `mudkip.glb` or `258-shiny.glb`. They are downloaded and converted on the phone and never leave it. This repository contains none, and use only models you may use.
+
+The original animates imported models of eight species. Here the others move as well:
+
+- `swift/Game/Roles.swift` finds out from their names what the bones are (head, arm, tail and so on), and plays the general motion of the stand-in creatures on them. Arms held out to the sides come down first. Models without bones get a few from their shape.
+- `swift/Game/Tailor.swift` lets a few more species use the hand-made animation that was written for the same skeleton, if the model survives a trial run of it.
+
+## Speed
+
+The log that the app can share has a line for every ten seconds of play: frames, the time for the game, the interface and each pass on the graphics chip. The picture is drawn with fewer pixels when the chip cannot keep up, down to 55 percent each way.
 
 ## Build
 
@@ -42,3 +56,5 @@ Known gaps:
 `app/dev.keystore` is a development key that anyone can read. It only lets one test build install over another. Use your own key for anything you hand out.
 
 `shaders/patches.json` and the `EDITS` table in `swift/prepare.py` list the places where Android needs different code. Each must match the original exactly, so a changed original stops the build instead of going wrong quietly.
+
+Shaders are compiled without folding their functions into one. Folded, they gave wrong light on an Adreno 840, in blocks of pixels or all over the screen.
