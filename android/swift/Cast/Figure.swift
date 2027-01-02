@@ -18,15 +18,28 @@ public struct Figure {
   public struct Corner { public var p: V3, n: V3, uv: V2, color: V3, bones: SIMD4<Int32>, weights: V4 }
   public struct Part { public var corners: [Corner], triangles: [UInt32], texture: Int }   // -1 without a picture
   public var bones = [Bone](), parts = [Part](), textures = [Picture]()
+  /// Pictures that the file names but that weren't there.
+  public var missing = 0
   public init() {}
   var corners: Int { parts.reduce(0) { $0 + $1.corners.count } }
 
+  /// Replaces numbers that are none, which damaged files hold and which nothing later could turn into a place or a colour.
+  mutating func heal() {
+    func good(_ x: Float) -> Bool { x.isFinite && abs(x) < 1e7 }; func good(_ v: V3) -> Bool { good(v.x) && good(v.y) && good(v.z) }
+    for i in bones.indices where !good(bones[i].point) { bones[i].point = .zero }
+    for k in parts.indices { for i in parts[k].corners.indices { var c = parts[k].corners[i]
+      if !good(c.p) { c.p = .zero }; if !good(c.n) { c.n = .zero }; if !good(c.uv.x) || !good(c.uv.y) { c.uv = .zero }; c.color = good(c.color) ? simd_clamp(c.color, .zero, V3(repeating: 2.5)) : V3(repeating: 1)
+      for w in 0..<4 where !good(c.weights[w]) || c.weights[w] < 0 || c.weights[w] > 100 { c.weights[w] = 0 }; parts[k].corners[i] = c } }
+  }
   /// The same figure turned and moved. `m` keeps lengths and handedness.
   mutating func turn(_ m: simd_float3x3) {
     for i in bones.indices { bones[i].point = m * bones[i].point }
     for k in parts.indices { for i in parts[k].corners.indices { parts[k].corners[i].p = m * parts[k].corners[i].p; parts[k].corners[i].n = m * parts[k].corners[i].n } }
   }
 }
+
+/// A number from text as a whole one, or -1.
+func whole(_ x: Float) -> Int { x.isFinite && abs(x) < 1e6 ? Int(x) : -1 }
 
 /// Little-endian bytes with a limit.
 struct Reader {

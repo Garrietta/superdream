@@ -1,4 +1,5 @@
 // Puts the player's own people into the game. They come as finished packs, like the game's own, from the Cast module.
+import EmeraldC
 import Foundation
 import ReverieCast
 

@@ -474,17 +474,17 @@
     },
     "android/swift/Cast/Body.swift": {
       "license": "MIT",
-      "sha256": "5017f09f271f9036e9eb472d42147fc179df96f34a837286232c5d688d4f334f",
+      "sha256": "9bad623e7a07819deb7e7e3980c5a86276a7398b6a45675c7063a141f594ca4e",
       "source": "android/swift/Cast/Body.swift"
     },
     "android/swift/Cast/Figure.swift": {
       "license": "MIT",
-      "sha256": "63f334809bbcbb28ea41d77d2ce8c2825205b49750eb8d25c9cfbef9495d8e8f",
+      "sha256": "4235ef785627d1921a4a81b6ca86295487364d6a8f2d4c4613bb33fd54ca9647",
       "source": "android/swift/Cast/Figure.swift"
     },
     "android/swift/Cast/Formats.swift": {
       "license": "MIT",
-      "sha256": "73e9b86492803964553c77d51c09f822896d103775c782ffb363d5550ab81a86",
+      "sha256": "37d7d2fe5c44a3dc8bcd813c35c3b81282e5ad65bdd8b5c865e396a4a40cd6da",
       "source": "android/swift/Cast/Formats.swift"
     },
     "android/swift/Cast/Limbs.swift": {
@@ -559,7 +559,7 @@
     },
     "android/swift/Game/People.swift": {
       "license": "MIT",
-      "sha256": "f082d50b5e5dd87eab06c5724c6fea4c413af10bce416f523b6f22cab75fad97",
+      "sha256": "6e68660471b8f560cb442564c653db017836f9c4847a3565d9b795cf32bdec9d",
       "source": "android/swift/Game/People.swift"
     },
     "android/swift/Game/Roles.swift": {

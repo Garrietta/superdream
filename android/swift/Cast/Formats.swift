@@ -13,12 +13,13 @@ public enum Formats {
   public static func read(_ file: URL) throws -> Figure {
     let data = try Data(contentsOf: file, options: .mappedIfSafe)
     guard data.count < 256 << 20 else { throw Trouble("The file is larger than 256 MB.") }
-    switch file.pathExtension.lowercased() {
-    case "pmx": return try pmx(data, file)
-    case "smd": return try smd(data, file)
-    case "glb": return try glb(data)
+    var f: Figure; switch file.pathExtension.lowercased() {
+    case "pmx": f = try pmx(data, file)
+    case "smd": f = try smd(data, file)
+    case "glb": f = try glb(data)
     default: throw Trouble("Reverie reads .pmx, .smd and .glb files.")
     }
+    f.heal(); return f
   }
 
   // MARK: PMX
@@ -50,7 +51,7 @@ public enum Formats {
       let picture = try r.int(g[3]); _ = try r.int(g[3]); _ = try r.u8(); if try r.u8() == 0 { _ = try r.int(g[3]) } else { _ = try r.u8() }; _ = try text(&r)
       let size = try r.count(corners); guard at + size <= faces.count else { throw Trouble("The PMX file is damaged.") }; let part = faces[at..<at + size]; at += size
       if diffuse.w < 0.45 || size < 3 { continue }   // Layers that only show in some expressions
-      let map = names.indices.contains(picture) ? shelf.find(names[picture]) : nil
+      let map = names.indices.contains(picture) ? shelf.find(names[picture]) : nil; if map == nil, names.indices.contains(picture) { f.missing += 1 }
       let t = simd_min(V3(diffuse.x, diffuse.y, diffuse.z) * 0.6 + ambient, V3(repeating: 1)), tint = map != nil ? V3(repeating: 1) : V3(pow(t.x, 2.2), pow(t.y, 2.2), pow(t.z, 2.2))
       f.add(all, part, tint, map)
     }
@@ -80,13 +81,13 @@ public enum Formats {
         f.bones.append(.init(name: String(line[line.index(after: a)..<b]), parent: up, point: .zero))
       case "skeleton":
         if line.hasPrefix("time") { frame += 1; continue }; if frame > 1 { continue }
-        let v = line.split(separator: " ").compactMap { Float($0) }; if v.count >= 7 { local[Int(v[0])] = (V3(v[1], v[2], v[3]), V3(v[4], v[5], v[6])) }
+        let v = line.split(separator: " ").compactMap { Float($0) }; if v.count >= 7 { local[whole(v[0])] = (V3(v[1], v[2], v[3]), V3(v[4], v[5], v[6])) }
       case "triangles":
         if left == 0 { picture = line; left = 3; continue }; left -= 1
         let v = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).compactMap { Float($0) }; guard v.count >= 9 else { throw Trouble("The SMD file’s surface can’t be read.") }
         var b = SIMD4<Int32>(repeating: 0), w = V4.zero, sum: Float = 0
-        if v.count > 9 { for k in 0..<min(4, Int(v[9])) where 11 + 2 * k < v.count { b[k] = Int32(max(0, v[10 + 2 * k])); w[k] = v[11 + 2 * k]; sum += w[k] } }
-        if sum < 0.999 { let k = w[0] == 0 ? 0 : 3; b[k] = Int32(max(0, v[0])); w[k] = 1 - sum }
+        if v.count > 9 { for k in 0..<max(0, min(4, whole(v[9]))) where 11 + 2 * k < v.count { b[k] = Int32(max(0, whole(v[10 + 2 * k]))); w[k] = v[11 + 2 * k]; sum += w[k] } }
+        if sum < 0.999 { let k = w[0] == 0 ? 0 : 3; b[k] = Int32(max(0, whole(v[0]))); w[k] = 1 - sum }
         let c = Figure.Corner(p: V3(v[1], v[2], v[3]), n: V3(v[4], v[5], v[6]), uv: V2(v[7], 1 - v[8]), color: V3(repeating: 1), bones: b, weights: w)
         if let g = place[picture] { groups[g].1.append(c) } else { place[picture] = groups.count; groups.append((picture, [c])) }
       default: break
@@ -98,7 +99,7 @@ public enum Formats {
       if f.bones.indices.contains(up), up < i { f.bones[i].point = f.bones[up].point + turns[up] * p; turns[i] = turns[up] * own } else { f.bones[i].point = p; turns[i] = own }
     }
     guard !groups.isEmpty else { throw Trouble("This SMD file holds no surface. It may be a movement only.") }
-    for (name, corners) in groups { f.add(corners, (0..<UInt32(corners.count / 3 * 3))[...].map { $0 }[...], V3(repeating: 1), shelf.find(name)) }
+    for (name, corners) in groups { let map = shelf.find(name); if map == nil { f.missing += 1 }; f.add(corners, Array(0..<UInt32(corners.count / 3 * 3))[...], V3(repeating: 1), map) }
     f.textures = shelf.pictures; return f
   }
 

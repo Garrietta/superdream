@@ -41,7 +41,7 @@ public struct Body {
     for i in figure.parts.indices { for j in figure.parts[i].corners.indices { figure.parts[i].corners[j].p = (figure.parts[i].corners[j].p - mid) * k } }
     rest.joints = rest.joints.map { ($0 - mid) * k }; figure.smooth()
     if let place { follow(place) } else { guess() }
-    measure()
+    measure(); if f.missing > 0 { note += f.textures.isEmpty ? ". Its pictures weren’t found, so it has no colours" : ". Some of its pictures weren’t found" }
   }
 
   /// The middle between the feet. What someone carries on one side doesn't count.
