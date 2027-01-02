@@ -2,6 +2,7 @@
 // Draws places of the 3D world without a cartridge, for the tests on a build machine: the scene state that the
 // game would supply is set by hand, and everything after that is the game's own renderer.
 import CartridgeUI
+import EmeraldC
 import Foundation
 import MetalKit
 import simd
@@ -17,7 +18,7 @@ import simd
     EmeraldGeneration.beginSession(in: content)
     renderer = try Renderer(device); view = MTKView(frame: CGRect(x: 0, y: 0, width: width, height: height), device: device)
     view.colorPixelFormat = .bgra8Unorm_srgb; view.autoResizeDrawable = false; view.drawableSize = CGSize(width: width, height: height)
-    let item = Cartridge(url: rom, digest: EmeraldPackage.revision, title: "Studio"), profile = profile
+    let item = ReverieShelf.sample(rom, EmeraldPackage.revision), profile = profile
     guard renderer.prepare(item) != nil else { throw Failure.town }
     game = try Session(item, enhancement: Enhancement(pack: .littleroot, manifest: "scene.json", label: "Studio") { profile })
     profile.encounter.available = renderer.supportsRescue
@@ -40,8 +41,7 @@ import simd
     var px = [UInt8](repeating: 0, count: t.width * t.height * 4)
     px.withUnsafeMutableBytes { t.getBytes($0.baseAddress!, bytesPerRow: t.width * 4, from: MTLRegionMake2D(0, 0, t.width, t.height), mipmapLevel: 0) }
     for i in stride(from: 0, to: px.count, by: 4) { px.swapAt(i, i + 2); px[i + 3] = 255 }
-    guard let image = CGImage(width: t.width, height: t.height, pixels: px) else { throw Failure.picture }
-    return (image, spent)
+    return (CGImage(width: t.width, height: t.height, pixels: px), spent)
   }
   /// What the sun's depth map holds: the share of it that something covers, and its range.
   public func sun() -> String {

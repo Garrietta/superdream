@@ -414,7 +414,7 @@
     },
     "android/native/support.h": {
       "license": "MIT",
-      "sha256": "c10ccd8b43033d5a5a2e807e511bcc00843948847a5b08b57bccfe5792ea27e8",
+      "sha256": "726b3f1b3337a42406e018bc87c38b24aadcc4ae8244604ea7a6ec9c9b578d14",
       "source": "android/native/support.h"
     },
     "android/native/vector_image.c": {
@@ -484,7 +484,7 @@
     },
     "android/swift/Console/Android.swift": {
       "license": "MIT",
-      "sha256": "0b588068c4bfd2fddd701507816481602c51efcbc40a1ae5acbfac7010519f6a",
+      "sha256": "8e05ef087b94850b4657114a8151f6612b248111a04230f0de266b5655c4e1bd",
       "source": "android/swift/Console/Android.swift"
     },
     "android/swift/Console/Models.swift": {
@@ -504,7 +504,7 @@
     },
     "android/swift/Game/Studio.swift": {
       "license": "MIT",
-      "sha256": "9a30815f6d1284b6a3f7ecb6d51d2c80c1714121ce1a12f239623179d1894808",
+      "sha256": "ef24b29b55a396f8b693ca199b572c1754433153f0bb7dbdb21a36fcd5681848",
       "source": "android/swift/Game/Studio.swift"
     },
     "android/swift/Host/Host.swift": {
@@ -614,7 +614,7 @@
     },
     "android/swift/Shims/ReverieLibc/Libc.swift": {
       "license": "MIT",
-      "sha256": "7ea1207a0a62983d9f53596777374590c53b452a2b7d2e58d1d159e4b1f37b81",
+      "sha256": "cebeb71ae71dd47b4db1c5d51fc2b0d051acd2f5903e36cf97dc001015a4384e",
       "source": "android/swift/Shims/ReverieLibc/Libc.swift"
     },
     "android/swift/Shims/SwiftUI/SwiftUI.swift": {

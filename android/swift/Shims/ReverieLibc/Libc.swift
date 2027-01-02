@@ -53,5 +53,5 @@ public enum ReveriePicture {
 }
 
 /// Notes on a file, called the way Apple does, with a position that Linux doesn't have.
-public func getxattr(_ path: String, _ name: String, _ value: UnsafeMutableRawPointer?, _ size: Int, _ position: UInt32, _ options: Int32) -> Int { Int(CReverie.getxattr(path, name, value, size)) }
-public func setxattr(_ path: String, _ name: String, _ value: UnsafeRawPointer?, _ size: Int, _ position: UInt32, _ options: Int32) -> Int32 { value.map { CReverie.setxattr(path, name, $0, size, 0) } ?? -1 }
+public func getxattr(_ path: String, _ name: String, _ value: UnsafeMutableRawPointer?, _ size: Int, _ position: UInt32, _ options: Int32) -> Int { Int(reverie_note_read(path, name, value, size)) }
+public func setxattr(_ path: String, _ name: String, _ value: UnsafeRawPointer?, _ size: Int, _ position: UInt32, _ options: Int32) -> Int32 { reverie_note_write(path, name, value, size) }

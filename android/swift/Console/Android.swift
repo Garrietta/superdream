@@ -19,6 +19,7 @@ public enum ReverieShelf {
   #if REVERIE_TEST
   /// Lets a free homebrew game take the cartridge's place in tests, where there is no cartridge.
   nonisolated(unsafe) public static var standIn: String?
+  public static func sample(_ url: URL, _ digest: String) -> Cartridge { Cartridge(url: url, digest: digest, title: "Sample") }
   #endif
   @MainActor public static func open(_ packages: [GamePackage.Type]) { let labels = Dictionary(uniqueKeysWithValues: packages.map { ($0.revision, $0.label) }); Library.recognizes = { labels[$0] != nil }; Library.label = { labels[$0] } }
   public static func games() throws -> [Cartridge] { try Library.entries() }
