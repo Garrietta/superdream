@@ -514,7 +514,7 @@
     },
     "android/swift/Check/main.swift": {
       "license": "MIT",
-      "sha256": "737cd66126022ade5488eb3c422263572ece2c23970cab0ee7a798265630701b",
+      "sha256": "b16dbcb30bb1fb81457606c6083bf7b29a81e43dc589c42b7b7abc9491c46e1d",
       "source": "android/swift/Check/main.swift"
     },
     "android/swift/Check/people.py": {
@@ -579,7 +579,7 @@
     },
     "android/swift/Host/Host.swift": {
       "license": "MIT",
-      "sha256": "3971c0829742c4143ef93efc54d08b7dfb804b15fdf95119b00ffe8504a9f38e",
+      "sha256": "29f54049ad8bbbff8c5b712b0946094d77e308e1165c0ae197131952306d381c",
       "source": "android/swift/Host/Host.swift"
     },
     "android/swift/Host/Testing.swift": {

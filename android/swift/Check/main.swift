@@ -61,6 +61,7 @@ MainActor.assumeIsolated {
           if until("installed", 900) != nil { step("installed"); ReverieTest.ask(["do": "models", "act": "close"]); ReverieTest.ask(["do": "models", "act": "open"])
             if let s = until("source") { step("the game now uses \(s["mine"] ?? 0) of them"); if s["mine"] as? Int != list.count - 1 { fail("the models are not in use") } }
             ReverieTest.ask(["do": "models", "act": "remove"]); if let s = run(600, until: { $0["event"] as? String == "models" && $0["stage"] as? String == "source" && $0["busy"] == nil && $0["mine"] as? Int == 0 }) { step("removed, \(s["mine"] ?? 0) left") } else { fail("the models did not go away") } } } } }
+    ReverieTest.ask(["do": "models", "act": "close"]); _ = run(0.3)
   }
   // The player's own people: invented figures in every format are matched, prepared and then stand in the world.
   if steps.contains("people"), let folder = args.last {

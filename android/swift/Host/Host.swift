@@ -59,7 +59,7 @@ import RvGPU
   }
 
   /// The screen for the player's own people, while it is open.
-  private var wardrobe: ReverieWardrobe?
+  private var wardrobe: ReverieWardrobe?, heard = 0.0
   private func people(_ q: [String: Any]) {
     let act = q["act"] as? String, id = q["id"] as? String ?? ""
     if act == "open" {
@@ -122,7 +122,7 @@ import RvGPU
     window.hinge = f.insetBy(dx: f.width < 16 ? (f.width - 16) / 2 : 0, dy: f.height < 16 ? (f.height - 16) / 2 : 0)
   }
   func frame(_ now: Double, _ next: Double, _ rate: Double) -> Bool {
-    let step = max(1 / rate, 1 / pace) * ReveriePicture.stride; if now - ran < step - 0.5 / rate { return false }; keepTime(now - ran, step, now); ran = now; let rate = 1 / step; if let models, now - asked > 0.15 { asked = now; if let n = models.news() { tell("models", n) } }; if let wardrobe, now - asked > 0.15 { asked = now; if let n = wardrobe.news() { tell("people", n) } }
+    let step = max(1 / rate, 1 / pace) * ReveriePicture.stride; if now - ran < step - 0.5 / rate { return false }; keepTime(now - ran, step, now); ran = now; let rate = 1 / step; if let models, now - asked > 0.15 { asked = now; if let n = models.news() { tell("models", n) } }; if let wardrobe, now - heard > 0.15 { heard = now; if let n = wardrobe.news() { tell("people", n) } }
     CADisplayLink.screenRate = rate; let begun = CACurrentMediaTime(), work = processorTime(); RunLoop.main.run(until: Date.distantPast)
     window.tick(now, next: now + 1 / rate); check(now); let told = CACurrentMediaTime(), worked = processorTime(); spent.game += told - begun; spent.busy += worked - work; ticks += 1; defer { measure(now, CACurrentMediaTime() - begun) }
     guard let surface, let compositor, compositor.needed(window.layer), let raw = rvSurfaceNext(surface) else { return false }; let open = CACurrentMediaTime(); spent.window += open - told
