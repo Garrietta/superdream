@@ -124,7 +124,7 @@ import RvGPU
     d.usage = [.renderTarget, .shaderRead]; guard let t = gpu.makeTexture(descriptor: d) else { return nil }; var wait: MTLCommandBuffer?
     compositor.draw(window.layer, into: t, scale: density, time: CACurrentMediaTime()) { wait = $0 }; wait?.waitUntilCompleted(); var px = [UInt8](repeating: 0, count: w * h * 4)
     px.withUnsafeMutableBytes { t.getBytes($0.baseAddress!, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0) }; for i in stride(from: 0, to: px.count, by: 4) { px.swapAt(i, i + 2); px[i + 3] = 255 }
-    return CGImage(width: w, height: h, pixels: px).map { UIImage(cgImage: $0) }
+    return UIImage(cgImage: CGImage(width: w, height: h, pixels: px))
   }
   private func measure(_ now: Double, _ took: Double) {
     slowest = max(slowest, took); if took > 1 / 50.0 { late += 1 }; if now - since < 10 { return }

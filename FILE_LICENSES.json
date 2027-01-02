@@ -524,7 +524,7 @@
     },
     "android/swift/Host/Host.swift": {
       "license": "MIT",
-      "sha256": "d8f446ce52c1d7d6e2807060a75782685237135e7942241f478e84304ed2c173",
+      "sha256": "b690691f62637e98ec9e1c4683ad2c663519c6890f3309f1bd1c88847ac99c51",
       "source": "android/swift/Host/Host.swift"
     },
     "android/swift/Host/Testing.swift": {
