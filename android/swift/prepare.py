@@ -77,6 +77,10 @@ EDITS |= {
                        ("(flotation + (marill ? -0.072 : -0.085) - 0.027 * motion) * seat", "(flotation + (marill ? -0.072 : -0.085) * ReverieScale.people - 0.027 * motion) * seat"), ("trainer.lift += contact.seatAdjustment * seat\n", "trainer.lift += contact.seatAdjustment * seat * ReverieScale.people\n")],
     # Plants past the upper and lower edge of a map show where no other map lies, and more of them can be planted.
     "Grove.swift": [("        if !clipZ.contains(p.z) || out(", "        if ReverieOutside.hides(p.x, p.z, clipZ, casting: casting) || out("),
+                    # A tree far away shows few of its leaves. Lists by distance keep the nearest tree from deciding for all.
+                    ("var lists = [[UInt16]](repeating: [], count: 6), most = [Float](repeating: 0, count: 6)", "var lists = [[UInt16]](repeating: [], count: 12), most = [Float](repeating: 0, count: 12)"),
+                    ("          + (simd_length(V2(p.x, p.z) - player) < 12 ? 3 : 0)\n", "          + (simd_length(V2(p.x, p.z) - player) < 12 ? 3 : 0) + (q >= 30 || (17..<23).contains(q) ? 6 : 0)\n"),
+                    (": n > 2 ? brush.openLeaf", ": n / 3 % 2 == 1 ? brush.openLeaf"),
                     ("  // The first route's painted patches cut across some tile edges.", """  /// The trees of this map, without its bushes.
   var stand: [(id: Int, at: V4)] { trees.indices.filter { trees[$0].kind < 5 }.map { ($0, trees[$0].at) } }
   /// Only trees, each like one of another map's at a new place.

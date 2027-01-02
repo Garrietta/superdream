@@ -80,9 +80,10 @@ MainActor.assumeIsolated {
         let (image, _) = try studio.show(map: 0x900, x: 10, z: 9, people: [.init(1001, 36, 8.6, 9.6, 0.3), .init(1002, 58, 11.4, 9.6, -0.3), .init(1003, 64, 8.6, 11, 0.9, step: 0.05), .init(1004, 1, 11.6, 11.4, 1.1, step: 0.6)]); ReverieTest.write(image, "\(out)/people-town.png")
         for (name, scale) in [("original", 1.0), ("large", 1.4), ("largest", 1.75)] { ReverieTest.ask(["do": "size", "scale": scale]); _ = run(0.1)
           let (picture, _) = try studio.show(map: 0x900, x: 10, z: 9, people: [.init(1001, 35, 8.6, 9.6, 0.3), .init(1002, 58, 11.4, 9.6, -0.3), .init(1003, 64, 5, 8.2, 0), .init(1004, 1, 11.6, 11.4, 1.1, step: 0.6)], props: [("item", 9.3, 10.4), ("lab-ball", 10, 10.6), ("boulder", 10.9, 10.6), ("fruit-7", 9.3, 11.2)]); ReverieTest.write(picture, "\(out)/size-\(name).png") }
-        ReverieTest.ask(["do": "size", "scale": 1.4]); _ = run(0.1); let (rival, _) = try studio.opening(size: (936, 1480), portrait: 53); ReverieTest.write(rival, "\(out)/people-rival.png")
-        let (open, _) = try studio.battle(size: (936, 1480), ball: (0.8, 0)); ReverieTest.write(open, "\(out)/people-ball.png")
-        let (battle, _) = try studio.battle(size: (936, 1480), throwing: 6); ReverieTest.write(battle, "\(out)/people-battle.png"); step("people drawn")
+        ReverieTest.ask(["do": "size", "scale": 1.4]); _ = run(0.1)
+        let (battle, _) = try studio.battle(size: (936, 1480), throwing: 6); ReverieTest.write(battle, "\(out)/people-battle.png")
+        let (rival, _) = try studio.opening(size: (936, 1480), portrait: 53); ReverieTest.write(rival, "\(out)/people-rival.png")
+        let (open, _) = try studio.opening(size: (936, 1480), portrait: 53, ball: (0.8, 0)); ReverieTest.write(open, "\(out)/people-ball.png"); step("people drawn")
       } catch { fail("people: \(error)") }
       ReverieTest.ask(["do": "people", "act": "open"]); _ = run(0.5); ReverieTest.ask(["do": "people", "act": "remove"]); if run(30, until: { $0["event"] as? String == "people" && $0["mine"] as? Int == 0 }) == nil { fail("the people did not go away") }; ReverieTest.ask(["do": "people", "act": "close"])
     }

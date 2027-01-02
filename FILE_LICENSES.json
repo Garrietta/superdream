@@ -524,7 +524,7 @@
     },
     "android/swift/Check/main.swift": {
       "license": "MIT",
-      "sha256": "8dbc4026f3db282f8c3f517d7d09e5c6ae7d4e104f06056727858692e44bfd59",
+      "sha256": "4c3a45163811b29b8c99757d395d3a50bfcc5b2ee4f6cf061b1e7706c171d514",
       "source": "android/swift/Check/main.swift"
     },
     "android/swift/Check/people.py": {
@@ -564,7 +564,7 @@
     },
     "android/swift/Game/Outside.swift": {
       "license": "MIT",
-      "sha256": "fffc408f2d74fdd5e055d849de3405c5996ff8c7caa17234f286df90588b77ca",
+      "sha256": "7601a2f07b11b78d1f2000cde69fd0c385b57e32e8da51051aee942f29b4ae09",
       "source": "android/swift/Game/Outside.swift"
     },
     "android/swift/Game/Pad.swift": {
@@ -594,7 +594,7 @@
     },
     "android/swift/Game/Studio.swift": {
       "license": "MIT",
-      "sha256": "5823ce1b905fb8ed20bab60d6dd6803e5c455dc1b5e9c2042d6bf0efd0d698d2",
+      "sha256": "1a57d80bec63293f11ccb2b68177beb7b380eb5e76976f421a13310c06608288",
       "source": "android/swift/Game/Studio.swift"
     },
     "android/swift/Game/Tailor.swift": {
@@ -769,7 +769,7 @@
     },
     "android/swift/prepare.py": {
       "license": "MIT",
-      "sha256": "47ebbbfcbc6c931ac7625b23660ef0b6a698f7af8a2b375d3eda2900dae1ab39",
+      "sha256": "e068db0153564a336c6544a8b8cc800de75a487e6d742b20a8948e10f28dd941",
       "source": "android/swift/prepare.py"
     },
     "android/swift/preview.py": {

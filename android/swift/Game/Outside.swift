@@ -25,7 +25,7 @@ enum ReverieOutside {
   static func hides(_ x: Float, _ z: Float, _ rows: ClosedRange<Float>, casting: Bool) -> Bool {
     if rows.contains(z) { return false }; guard open, let own else { return true }
     // Shadows out there fall on land that nobody walks on. Only the nearest matter.
-    if casting, z < own.low.y - 5 || z > own.high.y + 5 { return true }
+    if casting, z < own.low.y - 3 || z > own.high.y + 3 { return true }
     return others.contains { x > $0.low.x - 0.4 && x < $0.high.x + 0.4 && z > $0.low.y - 0.4 && z < $0.high.y + 0.4 }
   }
 
