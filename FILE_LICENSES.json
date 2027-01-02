@@ -684,7 +684,7 @@
     },
     "android/swift/prepare.py": {
       "license": "MIT",
-      "sha256": "e09db79b0d2b82a4046b19fefd3b193e43026a13dcbea77680268b840eca559a",
+      "sha256": "b8e5b4512ad45de02c3ac6fcf4f8adab79ebb8f78776be2662e16847a8b838ee",
       "source": "android/swift/prepare.py"
     },
     "android/swift/preview.py": {

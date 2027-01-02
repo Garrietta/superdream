@@ -131,6 +131,7 @@ def owner(code, at):
 
 
 def port(text, imports, name=""):
+    SEEN.add(name)
     for old, new in EDITS.get(name, []):
         assert old in text, (name, old); text = text.replace(old, new)
     # A module called Darwin would mislead the packages that ask whether they run on a Mac.
@@ -155,6 +156,7 @@ def port(text, imports, name=""):
 
 
 WRITTEN = set()
+SEEN = set()
 
 
 def write(path, text):
@@ -173,7 +175,7 @@ def main():
         for f in sorted((HERE / name).glob("*.swift")): write(src / ("Reverie" + name) / f.name, f.read_text())
     libc = ["ReverieLibc"]
     for style in ("MetalCore", "Meadow"):
-        for f in sorted((ios / "Rendering" / style).glob("*.swift")): write(src / style / f.name, port(f.read_text(), libc))
+        for f in sorted((ios / "Rendering" / style).glob("*.swift")): write(src / style / f.name, port(f.read_text(), libc, f.name))
     web = libc + ["CartridgeCore", "FoundationNetworking"]
     for name in CONSOLE: write(src / "CartridgeUI" / (Path(name).name + ".swift"), port((ios / "Console" / (name + ".swift")).read_text(), web, Path(name).name + ".swift"))
     for name, mark in CUT.items():
@@ -188,7 +190,7 @@ def main():
         f = game / "Sources" / n if (game / "Sources" / n).exists() else game / n
         write(src / "Emerald" / n, port(f.read_text(), libc + ["EmeraldC"], n))
     for f in sorted((HERE / "Game").glob("*.swift")): write(src / "Emerald" / f.name, f.read_text())
-    for f in sorted((ios / "Import/GLB").glob("*.swift")): write(src / "ModelImport" / f.name, port(f.read_text(), libc))
+    for f in sorted((ios / "Import/GLB").glob("*.swift")): write(src / "ModelImport" / f.name, port(f.read_text(), libc, f.name))
     # The pack list names the oldest console it is for.
     version = re.search(r'APP_VERSION = "([\d.]+)"', (ios / "Console/build.py").read_text())[1]
     write(src / "ReverieLibc/Version.swift", f'extension ReverieFolders {{ public static let console = "{version}" }}\n')
@@ -206,6 +208,7 @@ def main():
     # A fresh checkout gives every C header a new date, which would compile the whole game again. Date them by content.
     for f in [*core.glob("*.h"), *(game / "Sources").glob("*.h"), *(ios / "Import/GLB").glob("*.h"), *(HERE.parent / "native").rglob("*.h"), *(HERE.parent / "gpu/include").glob("*.h"), *(libs / "plutovg/include").glob("*.h")]:
         t = 1_500_000_000 + zlib.crc32(f.read_bytes()) % 200_000_000; os.utime(f, (t, t))
+    if EDITS.keys() - SEEN: sys.exit(f"Edits for files that were never read: {sorted(EDITS.keys() - SEEN)}")
     print(sum(1 for _ in src.rglob("*.swift")), "Swift files in", out)
 
 
