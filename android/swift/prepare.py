@@ -16,7 +16,30 @@ CUT = {"Library/Library": "private let pearl", "Library/SaveBackup": "#if os(iOS
 # Exact edits where Linux spells or sizes something differently, or its compiler needs a type named.
 EDITS = {
     "ContentStore.swift": [("info.st_size", "Int64(info.st_size)")],
-    "ModelSource.swift": [("NSURLAuthenticationMethodServerTrust", '"NSURLAuthenticationMethodServerTrust"')],
+    # Foundation outside Apple's systems never calls a task's own delegate, and the search would wait forever. The session's
+    # delegate is called, so one is added that passes everything on.
+    "ModelSource.swift": [("NSURLAuthenticationMethodServerTrust", '"NSURLAuthenticationMethodServerTrust"'), ("    return URLSession(configuration: config)", "    return URLSession(configuration: config, delegate: ModelRouter(), delegateQueue: nil)"),
+        ("    task.delegate = self\n", "    (session.delegate as? ModelRouter)?.add(task, self)\n"), ("private final class ModelTransfer: NSObject,", """private final class ModelRouter: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+  private let lock = NSLock()
+  private var transfers = [Int: ModelTransfer]()
+  func add(_ task: URLSessionTask, _ to: ModelTransfer) { lock.withLock { transfers[task.taskIdentifier] = to } }
+  private func find(_ task: URLSessionTask) -> ModelTransfer? { lock.withLock { transfers[task.taskIdentifier] } }
+  func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+    if let t = find(task) { t.urlSession(session, task: task, didReceive: challenge, completionHandler: completionHandler) } else { completionHandler(.cancelAuthenticationChallenge, nil) }
+  }
+  func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+    if let t = find(task) { t.urlSession(session, task: task, willPerformHTTPRedirection: response, newRequest: request, completionHandler: completionHandler) } else { completionHandler(nil) }
+  }
+  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse, completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+    if let t = find(dataTask) { t.urlSession(session, dataTask: dataTask, didReceive: response, completionHandler: completionHandler) } else { completionHandler(.cancel) }
+  }
+  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) { find(dataTask)?.urlSession(session, dataTask: dataTask, didReceive: data) }
+  func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+    let t = lock.withLock { transfers.removeValue(forKey: task.taskIdentifier) }; t?.urlSession(session, task: task, didCompleteWithError: error)
+  }
+}
+
+private final class ModelTransfer: NSObject,""")],
     # Picked files are copied into the app first, so their place is enough to find them again.
     "PersonalImport.swift": [("""        var stale = false
         let url = try URL(

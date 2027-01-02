@@ -78,14 +78,14 @@ class ModelsView(c: Context, private val act: (String, JSONObject.() -> Unit) ->
         val was = stage; stage = e.optString("stage", "closed"); if (was != stage && e.optJSONArray("rows") == null && stage !in listOf("matches", "motion", "archive")) { rows = listOf(); (list.adapter as BaseAdapter).notifyDataSetChanged() }
         val busy = e.optString("busy"); val chosen = e.optInt("chosen"); val count = e.optInt("files"); val mine = e.optInt("mine"); val saved = e.optInt("saved"); val working = busy.isNotEmpty()
         text.text = when {
-            working -> busy + (e.optString("detail").takeIf { it.isNotEmpty() && stage != "source" }?.let { ": $it" } ?: "")
+            working -> busy + (e.optString("detail").takeIf { it.isNotEmpty() && stage != "source" }?.let { ": $it" } ?: "") + (if (stage == "motion") "\nKeep Reverie open and on screen. If it stops, you can go on from here later." else "")
             stage == "matches" -> "$chosen of $count files chosen." + (if (e.optInt("unmatched") > 0) " ${e.optInt("unmatched")} have a name the app can’t match." else "") + (if (e.optInt("conflicts") > 0) " ${e.optInt("conflicts")} compete for the same place. Tap the one you want." else "")
             stage == "motion" || stage == "archive" -> "$chosen ready to install." + (if (e.optInt("failed") > 0) " ${e.optInt("failed")} didn’t work." else "") + " Models without a matching skeleton stand still."
             stage == "installed" -> "Your models are installed. You’ll see them the next time you play."
             stage == "closed" -> ""
             else -> "The free graphics come with stand-in creatures. Here you can put your own 3D models in their place. Name each file by its number in the National Pokédex or by its name: 258.glb, mudkip.glb, 258-shiny.glb. Use models you made or may use. They stay on this phone. People can’t be replaced yet."
         }
-        bar.shown(working); val done = e.optDouble("done", -1.0); bar.isIndeterminate = done < 0; if (done >= 0) bar.progress = (done * 1000).toInt(); news.text = e.optString("trouble")
+        keepScreenOn = working; bar.shown(working); val done = e.optDouble("done", -1.0); bar.isIndeterminate = done < 0; if (done >= 0) bar.progress = (done * 1000).toInt(); news.text = e.optString("trouble")
         sources.shown(stage == "source" && !working); again.shown(saved > 0); again.text = "Continue the last import, $saved models"; forget.shown(saved > 0); remove.shown(mine > 0); remove.text = "Remove my $mine models"
         val listed = stage in listOf("matches", "motion", "archive"); list.shown(listed); some.shown(listed && !working); all.text = if (stage == "matches") "All matches" else "All of them"; none.text = if (stage == "matches") "None" else "Only those that move"
         go.shown(listed && !working || stage == "installed"); go.isEnabled = stage == "installed" || chosen > 0; go.alpha = if (go.isEnabled) 1f else 0.35f; go.text = when (stage) { "matches" -> "Prepare $chosen models"; "installed" -> "Done"; else -> "Install $chosen models" }

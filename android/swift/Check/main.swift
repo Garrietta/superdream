@@ -40,7 +40,7 @@ MainActor.assumeIsolated {
     ReverieTest.standIn(true); ReverieTest.ask(["do": "status"]); _ = run(600) { $0["event"] as? String == "status" && $0["busy"] as? Bool == false }
     do {
       guard let studio = try ReverieTest.studio(rom, 936, 1480) else { throw CocoaError(.fileNoSuchFile) }; step("studio")
-      let shots: [(String, Int32, Float, Float, [ReverieStudio.Person])] = [
+      let shots: [(String, Int32, Float, Float, [ReverieTest.Studio.Person])] = [
         ("town", 0x900, 10, 9, [.init(1, 6, 12, 10, 0), .init(2, 17, 8, 11, 1)]), ("house", 0x0001, 8, 7, [.init(1001, 17, 6, 6, 0.4)]), ("lab", 0x0401, 6, 8, [.init(1002, 64, 6, 5, 0)]), ("route", 0x1000, 10, 14, []),
       ]
       for (name, map, x, z, people) in shots {
