@@ -44,14 +44,7 @@ import simd
     for i in stride(from: 0, to: px.count, by: 4) { px.swapAt(i, i + 2); px[i + 3] = 255 }
     return (CGImage(width: t.width, height: t.height, pixels: px), spent)
   }
-  /// What the sun's depth map holds: the share of it that something covers, and its range.
-  public func sun() -> String {
-    guard let t = renderer.studioSun else { return "no sun map" }
-    var px = [UInt16](repeating: 0, count: t.width * t.height)
-    px.withUnsafeMutableBytes { t.getBytes($0.baseAddress!, bytesPerRow: t.width * 2, from: MTLRegionMake2D(0, 0, t.width, t.height), mipmapLevel: 0) }
-    let hit = px.filter { $0 < 65535 }
-    return String(format: "sun map %d, covered %.1f %%, from %.3f to %.3f", t.width, 100 * Double(hit.count) / Double(px.count), Double(hit.min() ?? 0) / 65535, Double(hit.max() ?? 0) / 65535)
-  }
+  public func sun() -> String { "sun map " + ReverieSun.describe(renderer.studioSun) }
   public var light: simd_float4x4 { renderer.studioLight }
   private func processor() -> Double { var t = timespec(); clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return Double(t.tv_sec) + Double(t.tv_nsec) / 1e9 }
 }

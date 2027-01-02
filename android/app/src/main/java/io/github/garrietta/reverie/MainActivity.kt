@@ -2,8 +2,15 @@ package io.github.garrietta.reverie
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ContentValues
 import android.content.DialogInterface
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,6 +19,7 @@ import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.text.InputType
 import android.view.Choreographer
@@ -28,6 +36,7 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import androidx.core.util.Consumer
 import androidx.window.java.layout.WindowInfoTrackerCallbackAdapter
@@ -57,7 +66,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         super.onCreate(state)
         window.setDecorFitsSystemWindows(false)
         screen = SurfaceView(this).apply { holder.addCallback(this@MainActivity); isFocusable = true; isFocusableInTouchMode = true }
-        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share, { smooth = !smooth; pace() }, ::openModels)
+        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share, { smooth = !smooth; pace() }, ::openModels, ::checkLight)
         models = ModelsView(this, ::model, ::pickModels, { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 3) }, ::askLink, ::closeModels).apply { visibility = View.GONE }
         setContentView(FrameLayout(this).apply { addView(screen, MATCH_PARENT, MATCH_PARENT); addView(home, MATCH_PARENT, MATCH_PARENT); addView(models, MATCH_PARENT, MATCH_PARENT) })
         screen.setOnTouchListener { _, e -> touch(e); true }
@@ -95,6 +104,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
                 "models" -> models.show(e)
                 "alert" -> alert(e)
                 "library" -> leave()
+                "light" -> keepLight(e)
                 "sound" -> Game.sound(e.optTrue("on"))
                 "awake" -> awake(e.optTrue("on"))
                 "open" -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(e.getString("url"))))
@@ -130,6 +140,25 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     }
     private fun leave() { ask("leave"); playing = false; home.visibility = View.VISIBLE; Game.sound(false); awake(false); window.insetsController?.show(WindowInsets.Type.systemBars()); ask("status") }
     private fun back() { if (playing) leave() else if (models.visibility == View.VISIBLE) models.back() else finish() }
+
+    // Light check: one picture with the same place drawn in six ways, for finding faults in the light on this phone.
+    private fun checkLight() {
+        AlertDialog.Builder(this).setTitle("Light check").setMessage("Opens your game where you left it. Wait there without touching the screen for about 15 seconds. The app then saves one picture, with the place drawn in six ways, to your photos.")
+            .setPositiveButton("Start") { _, _ -> ask("light"); play() }.setNegativeButton("Cancel", null).show()
+    }
+    private fun keepLight(e: JSONObject) {
+        val files = e.getJSONArray("files"); val names = e.getJSONArray("names")
+        thread {
+            val r = runCatching {
+                val shots = List(files.length()) { File(files.getString(it)) }; val first = BitmapFactory.decodeFile(shots[0].path); val w = 900; val h = first.height * w / first.width; val across = if (w > h) 2 else 3; val rows = (shots.size + across - 1) / across; val bar = 56
+                val sheet = Bitmap.createBitmap(w * across, (h + bar) * rows, Bitmap.Config.ARGB_8888); val c = Canvas(sheet); c.drawColor(Color.BLACK); val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { color = Color.WHITE; textSize = 36f }
+                for ((i, f) in shots.withIndex()) { val b = if (i == 0) first else BitmapFactory.decodeFile(f.path); val x = i % across * w; val y = i / across * (h + bar); c.drawText("${i + 1}. ${names.getString(i)}", x + 16f, y + 40f, ink); c.drawBitmap(b, null, Rect(x, y + bar, x + w, y + bar + h), ink); f.delete() }
+                val v = ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, "Reverie light check ${System.currentTimeMillis() / 1000}.jpg"); put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Reverie") }
+                val u = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v)!!; contentResolver.openOutputStream(u)!!.use { sheet.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            }
+            runOnUiThread { Toast.makeText(this, r.fold({ "Light check saved to your photos" }, { "Couldn’t save the light check: ${it.message}" }), Toast.LENGTH_LONG).show() }
+        }
+    }
 
     // The player's own models
     private val incoming by lazy { File(filesDir, "Incoming models") }

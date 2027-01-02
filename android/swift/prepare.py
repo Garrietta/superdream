@@ -84,7 +84,12 @@ EDITS |= {
     "TakeStage.swift": [(f"event.duel.costumes[{k}]?.pack.usesPackRig == true ? 0", f"(event.duel.costumes[{k}]?.pack).map {{ $0.usesPackRig || PersonalMotion.expected[$0.species] != $0.joints }} == true ? 0") for k in ("own", "other")],
     "NPCTradeScene.swift": [("!mesh.usesPackRig,", "!mesh.usesPackRig, !mesh.joints.sharesMotion,")],
     "EmeraldProfile.swift": [("private(set) var mapID: Int32 = -1", "var mapID: Int32 = -1"), ("private(set) var region: Region?", "var region: Region?"), ("private var player: FieldActor?", "var player: FieldActor?")],
-    "Renderer.swift": [("extension Renderer {\n  fileprivate func soften", "#if REVERIE_TEST\nextension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\n#endif\nextension Renderer {\n  fileprivate func soften"),
+    "Renderer.swift": [("extension Renderer {\n  fileprivate func soften", "extension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\nextension Renderer {\n  fileprivate func soften"),
+                       # The light check leaves out one thing after the other.
+                       ("    guard !ash, court == nil, !transform.active,", "    guard ReverieLight.mode != 1, !ash, court == nil, !transform.active,"),
+                       ("    if cast == .moving, let stillMap, let stillCopy, let stillAlways {\n", "    Renderer.latest = self; let sunlight = frame.common.light; if !casting { frame.common.light.columns.3.z -= ReverieLight.distance }; defer { frame.common.light = sunlight }\n    if cast == .moving, let stillMap, let stillCopy, let stillAlways {\n"),
+                       ("    var air = airy ? wind?.air ?? Wind.Air() : Wind.Air()\n", "    var air = airy && ReverieLight.mode != 2 ? wind?.air ?? Wind.Air() : Wind.Air()\n"),
+                       ("    let daylight =\n", "    let daylight = ReverieLight.mode != 5 &&\n"),
                        ("            if costume?.pack.usesPackRig == true {\n", "            if costume?.pack.usesPackRig == true || joints.sharesMotion {\n"),
                        ("  private var town: TownAssets?\n", "  private var town: TownAssets?; var studioLight = matrix_identity_float4x4\n"),
                        ("    let c = (casting ? frame.common.light : frame.common.clip).transpose\n", "    if casting { studioLight = frame.common.light }; let c = (casting ? frame.common.light : frame.common.clip).transpose\n")],

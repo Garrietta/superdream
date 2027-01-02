@@ -91,7 +91,7 @@ import RvGPU
   func frame(_ now: Double, _ next: Double, _ rate: Double) -> Bool {
     if rate > pace * 1.25, now - ran < 1 / pace - 0.5 / rate { return false }; ran = now; let rate = min(rate, pace); if let models, now - asked > 0.15 { asked = now; if let n = models.news() { tell("models", n) } }
     CADisplayLink.screenRate = rate; let begun = CACurrentMediaTime(), work = processorTime(); RunLoop.main.run(until: Date.distantPast)
-    window.tick(now, next: now + 1 / rate); let told = CACurrentMediaTime(), worked = processorTime(); spent.game += told - begun; spent.busy += worked - work; ticks += 1; defer { measure(now, CACurrentMediaTime() - begun) }
+    window.tick(now, next: now + 1 / rate); check(now); let told = CACurrentMediaTime(), worked = processorTime(); spent.game += told - begun; spent.busy += worked - work; ticks += 1; defer { measure(now, CACurrentMediaTime() - begun) }
     guard let surface, let compositor, compositor.needed(window.layer), let raw = rvSurfaceNext(surface) else { return false }; let open = CACurrentMediaTime(); spent.window += open - told
     let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: Int(pixels.width), height: Int(pixels.height), mipmapped: false); d.usage = .renderTarget
     let target = MTLTexture(MTLCreateSystemDefaultDevice()!, raw, d)
@@ -104,6 +104,27 @@ import RvGPU
     let w = Int(pixels.width), h = Int(pixels.height), d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: w, height: h, mipmapped: false); d.usage = [.renderTarget, .shaderRead]; guard let t = gpu.makeTexture(descriptor: d) else { return nil }
     var wait: MTLCommandBuffer?; compositor.draw(window.layer, into: t, scale: density, time: CACurrentMediaTime()) { wait = $0 }; wait?.waitUntilCompleted()
     var out = [UInt8](repeating: 0, count: w * h * 4); out.withUnsafeMutableBytes { t.getBytes($0.baseAddress!, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0) }; return CGImage(width: w, height: h, pixels: out)
+  }
+  // MARK: Light check
+  /// Draws the same moment several times, each time without one part of the sunlight, and keeps a picture of each.
+  private struct Check { var step = 0, next = 0.0, files = [String]() }
+  private var checking: Check?
+  private func check(_ now: Double) {
+    guard var c = checking, game != nil, window.rootViewController != nil else { return }
+    if c.next == 0 { c.next = now + 6; checking = c; return }; if now < c.next { return }   // Time to open the kept place
+    if alert != nil { c.next = now + 3; checking = c; return }
+    let i = c.step; NSLog("Light check %d, %@: %@", i, ReverieLight.names[i], i < 2 ? ReverieSun.report() : "")
+    let f = ReverieFolders.support.appendingPathComponent("light-\(i).png"); if let p = snapshot()?.pngData() { try? p.write(to: f); c.files.append(f.path) }
+    c.step += 1; c.next = now + 0.7; let more = c.step < ReverieLight.names.count; ReverieLight.mode = more ? c.step : 0; checking = more ? c : nil
+    if !more { tell("light", ["files": c.files, "names": ReverieLight.names]) }
+  }
+  /// The window as it looks now. The compositor draws it once more, into a picture of the same kind as the window.
+  private func snapshot() -> UIImage? {
+    guard let gpu = MTLCreateSystemDefaultDevice(), let compositor else { return nil }; let w = Int(pixels.width), h = Int(pixels.height), d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: w, height: h, mipmapped: false)
+    d.usage = [.renderTarget, .shaderRead]; guard let t = gpu.makeTexture(descriptor: d) else { return nil }; var wait: MTLCommandBuffer?
+    compositor.draw(window.layer, into: t, scale: density, time: CACurrentMediaTime()) { wait = $0 }; wait?.waitUntilCompleted(); var px = [UInt8](repeating: 0, count: w * h * 4)
+    px.withUnsafeMutableBytes { t.getBytes($0.baseAddress!, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0) }; for i in stride(from: 0, to: px.count, by: 4) { px.swapAt(i, i + 2); px[i + 3] = 255 }
+    return CGImage(width: w, height: h, pixels: px).map { UIImage(cgImage: $0) }
   }
   private func measure(_ now: Double, _ took: Double) {
     slowest = max(slowest, took); if took > 1 / 50.0 { late += 1 }; if now - since < 10 { return }
@@ -123,6 +144,7 @@ import RvGPU
     case "cancel": job?.cancel()
     case "play": play()
     case "leave": leave()
+    case "light": checking = Check()
     case "models": model(q)
     case "pace": pace = q["fps"] as? Double ?? Double(q["fps"] as? Int ?? 60); ReveriePicture.limit = q["full"] as? Bool == true ? 1e9 : 3.0e6
     case "heat": ProcessInfo.reportedThermalState = .init(rawValue: min(3, q["level"] as? Int ?? 0)) ?? .nominal; ProcessInfo.reportedPowerSaving = q["saving"] as? Bool ?? false
