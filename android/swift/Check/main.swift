@@ -52,7 +52,7 @@ MainActor.assumeIsolated {
   // The player's own models: invented boxes, named like the real thing, go through matching, conversion and installing.
   if steps.contains("models"), let folder = args.last {
     ReverieTest.standIn(true); ReverieTest.ask(["do": "import", "path": folder + "/blank.gba"]); _ = run(600) { $0["event"] as? String == "status" && $0["busy"] as? Bool == false && $0["pack"] as? Bool == true }; ReverieTest.ask(["do": "models", "act": "open"])
-    func until(_ stage: String, _ seconds: Double = 300) -> [String: Any]? { let e = run(seconds) { ($0["event"] as? String == "models") && ($0["stage"] as? String == stage) && $0["busy"] == nil || $0["trouble"] != nil }; if e?["trouble"] != nil || e == nil { fail("models: no \(stage): \(e ?? [:])"); return nil }; return e }
+    @MainActor func until(_ stage: String, _ seconds: Double = 300) -> [String: Any]? { let e = run(seconds) { ($0["event"] as? String == "models") && ($0["stage"] as? String == stage) && $0["busy"] == nil || $0["trouble"] != nil }; if e?["trouble"] != nil || e == nil { fail("models: no \(stage): \(e ?? [:])"); return nil }; return e }
     let list = (try? FileManager.default.contentsOfDirectory(atPath: folder + "/models"))?.sorted().map { folder + "/models/" + $0 } ?? []
     if until("source") != nil { step("models open"); ReverieTest.ask(["do": "models", "act": "scan", "kind": "files", "paths": list])
       if let m = until("matches") { step("matched \(m["chosen"] ?? 0) of \(m["files"] ?? 0)"); if m["chosen"] as? Int != list.count - 1 { fail("wrong number of matches") }; ReverieTest.ask(["do": "models", "act": "convert"])

@@ -474,7 +474,7 @@
     },
     "android/swift/Check/main.swift": {
       "license": "MIT",
-      "sha256": "dfa7fc79764f2fb57064db748b2393be124b271a45a2aff0b6ccbca0e17ef586",
+      "sha256": "11a5d0a9f6acb25e3126c46e8f0deaec772f9158edae4f14f48927c73d4a58b9",
       "source": "android/swift/Check/main.swift"
     },
     "android/swift/Check/samples.py": {
