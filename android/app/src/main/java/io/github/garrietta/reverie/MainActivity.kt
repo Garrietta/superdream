@@ -154,7 +154,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
                 val single = good.singleOrNull()?.second?.substringAfterLast('.')?.lowercase(); require(single != null || good.all { it.second.lowercase().endsWith(".glb") }) { "Choose either .glb files or one .zip." }
                 val out = ArrayList<String>(); val taken = HashSet<String>()
                 for ((i, f) in good.withIndex()) {
-                    runOnUiThread { models.copying(i, good.size) }; var name = f.second.split('/').joinToString("/") { it.replace(Regex("[\\\p{Cntrl}]"), "_").trimStart('.').ifEmpty { "_" } }
+                    runOnUiThread { models.copying(i, good.size) }; var name = f.second.split('/').joinToString("/") { it.replace(Regex("""[\\\p{Cntrl}]"""), "_").trimStart('.').ifEmpty { "_" } }
                     while (!taken.add(name.lowercase())) name = name.substringBeforeLast('.') + "_." + name.substringAfterLast('.')
                     val to = File(incoming, name); to.parentFile?.mkdirs(); contentResolver.openInputStream(f.first)!!.use { a -> to.outputStream().use { a.copyTo(it, 1 shl 18) } }; out.add(to.path)
                 }

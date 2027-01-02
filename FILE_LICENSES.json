@@ -144,12 +144,12 @@
     },
     "android/app/src/main/java/io/github/garrietta/reverie/MainActivity.kt": {
       "license": "MIT",
-      "sha256": "5049fd0079f411ea2ffba60582bdbde6aa1a26718e816fb2bcec531b8091cc29",
+      "sha256": "ce77bab78a0739c6192b4ad9ab1568f39abe1294a04e71d7ddb7966d0e0929c7",
       "source": "android/app/src/main/java/io/github/garrietta/reverie/MainActivity.kt"
     },
     "android/app/src/main/java/io/github/garrietta/reverie/ModelsView.kt": {
       "license": "MIT",
-      "sha256": "312e302261d6b8842c706f4c3b1ca4749edf2b862dc98952a9976c19d99a17bc",
+      "sha256": "fdda6cc8a1eddeeca755d60ed1956f20ea25d262a0fac1cf645a4cfca5624b80",
       "source": "android/app/src/main/java/io/github/garrietta/reverie/ModelsView.kt"
     },
     "android/app/src/main/res/drawable/icon_hills.xml": {

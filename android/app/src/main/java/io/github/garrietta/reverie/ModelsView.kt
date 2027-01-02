@@ -89,10 +89,11 @@ class ModelsView(c: Context, private val act: (String, JSONObject.() -> Unit) ->
         sources.shown(stage == "source" && !working); again.shown(saved > 0); again.text = "Continue the last import, $saved models"; forget.shown(saved > 0); remove.shown(mine > 0); remove.text = "Remove my $mine models"
         val listed = stage in listOf("matches", "motion", "archive"); list.shown(listed); some.shown(listed && !working); all.text = if (stage == "matches") "All matches" else "All of them"; none.text = if (stage == "matches") "None" else "Only those that move"
         go.shown(listed && !working || stage == "installed"); go.isEnabled = stage == "installed" || chosen > 0; go.alpha = if (go.isEnabled) 1f else 0.35f; go.text = when (stage) { "matches" -> "Prepare $chosen models"; "installed" -> "Done"; else -> "Install $chosen models" }
-        back.shown(stage != "installed"); back.text = if (working) (if (e.optBoolean("stopping")) "Stopping…" else "Stop") else if (listed) "Back" else "Close"
+        back.shown(stage != "installed"); back.text = if (working) (if (yes(e, "stopping")) "Stopping…" else "Stop") else if (listed) "Back" else "Close"
     }
     fun back() { if (copying) return; val working = last.optString("busy").isNotEmpty(); when { working -> act("cancel") {}; stage in listOf("matches", "motion", "archive") -> act("back") {}; else -> close() } }
-    private fun read(a: JSONArray) = List(a.length()) { i -> a.getJSONObject(i).run { fun yes(k: String) = when (val v = opt(k)) { is Boolean -> v; is Number -> v.toInt() != 0; else -> false }; Row(getString("id"), getString("name"), getString("note"), yes("on"), yes("can"), yes("warn"), optString("face")) } }
+    private fun yes(o: JSONObject, k: String): Boolean = when (val v = o.opt(k)) { is Boolean -> v; is Number -> v.toInt() != 0; else -> false }
+    private fun read(a: JSONArray): List<Row> = List(a.length()) { i -> val o = a.getJSONObject(i); Row(o.getString("id"), o.getString("name"), o.getString("note"), yes(o, "on"), yes(o, "can"), yes(o, "warn"), o.optString("face")) }
 
     private inner class Line : LinearLayout(context) {
         val box = CheckBox(context).apply { isClickable = false; isFocusable = false; buttonTintList = ColorStateList.valueOf(mint) }; val face = ImageView(context); val name = label("", 16f, Color.WHITE, true); val note = label("", 13f, pale).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.MIDDLE }
