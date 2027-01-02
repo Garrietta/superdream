@@ -9,6 +9,7 @@ The Android build adds these:
 | [PlutoVG](https://github.com/sammycage/plutovg), with FreeType's rasterizer and stb | MIT, FreeType License, public domain |
 | [LZFSE](https://github.com/lzfse/lzfse) | BSD 3-Clause |
 | [Brotli](https://github.com/google/brotli) | MIT |
+| [libwebp](https://github.com/webmproject/libwebp), its decoder | BSD 3-Clause |
 | [Draco 1.5.9](https://github.com/google/draco/tree/1.5.9), its mesh decoder | Apache 2.0 |
 | [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) | MIT |
 | [Swift runtime, Foundation and Dispatch](https://swift.org), with the ICU, curl, libxml2 and BoringSSL they include | Apache 2.0 with Runtime Library Exception, Unicode, curl, MIT, Apache 2.0 |

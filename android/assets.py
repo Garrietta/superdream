@@ -26,7 +26,7 @@ def main():
     notes = out / "licenses"; notes.mkdir(exist_ok=True); root = ios.resolve().parent
     for f in [root / "LICENSING.md", root / "THIRD_PARTY_NOTICES.md", HERE / "NOTICES.md", root / "notices/draco-Apache-2.0.txt", *sorted((root / "LICENSES").iterdir())]: shutil.copy(f, notes)
     if len(sys.argv) > 4:
-        for f in sorted(Path(sys.argv[4]).glob("*/LICENSE*")): shutil.copy(f, notes / f"{f.parent.name}-{f.name}")
+        for f in sorted([*Path(sys.argv[4]).glob("*/LICENSE*"), *Path(sys.argv[4]).glob("webp/COPYING")]): shutil.copy(f, notes / f"{f.parent.name}-{f.name}")
     deck = ios / "Console/Hardware/deck"; to = out / "Hardware/deck"; jobs = []
     for f in sorted(deck.rglob("*")):
         t = to / f.relative_to(deck)

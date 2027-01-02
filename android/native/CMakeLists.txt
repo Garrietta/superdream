@@ -18,9 +18,12 @@ file(GLOB BROTLI ${LIBS}/brotli/c/common/*.c ${LIBS}/brotli/c/dec/*.c ${LIBS}/br
 add_library(reverie_compression STATIC compression/compression.c ${LZFSE} ${BROTLI})
 target_include_directories(reverie_compression PUBLIC compression PRIVATE ${LIBS}/lzfse/src ${LIBS}/brotli/c/include)
 file(GLOB PLUTOVG ${LIBS}/plutovg/source/*.c)
-add_library(reverie_vector STATIC vector_image.c ${PLUTOVG})
+# The reading half of WebP, for the textures of imported models.
+file(GLOB WEBP ${LIBS}/webp/src/dec/*.c ${LIBS}/webp/src/dsp/*.c ${LIBS}/webp/src/utils/*.c)
+list(FILTER WEBP EXCLUDE REGEX "/(enc|cost|lossless_enc|bit_writer|huffman_encode|quant_levels_utils)[a-z0-9_]*\\.c$")
+add_library(reverie_vector STATIC vector_image.c ${PLUTOVG} ${WEBP})
 target_compile_definitions(reverie_vector PUBLIC PLUTOVG_BUILD_STATIC PRIVATE PLUTOVG_BUILD)
-target_include_directories(reverie_vector PUBLIC ${LIBS}/plutovg/include ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${LIBS}/plutovg/source)
+target_include_directories(reverie_vector PUBLIC ${LIBS}/plutovg/include ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${LIBS}/plutovg/source ${LIBS}/webp ${LIBS}/webp/src)
 set_target_properties(reverie_compression reverie_vector PROPERTIES C_STANDARD 11)
 
 # Reads compressed meshes in the models a player imports.

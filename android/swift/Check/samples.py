@@ -28,7 +28,7 @@ def box(color, size):
     return np.array(p, "<f4"), np.array(n, "<f4"), np.array(c, "<f4"), np.array(t, "<u4")
 
 
-def glb(name, parts, draco=None):
+def glb(name, parts, draco=None, picture=None):
     p, n, c, t = parts; views, body = [], bytearray()
     def view(b):
         while len(body) % 4: body.append(0)
@@ -41,6 +41,10 @@ def glb(name, parts, draco=None):
     else:
         for a, b in zip(at, (p, n, c, t)): a["bufferView"] = view(b.tobytes())
     doc |= {"buffers": [{"byteLength": 0}], "bufferViews": views, "accessors": at, "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [1, 0.6, 0.3, 1]}}], "meshes": [{"primitives": [prim]}], "nodes": [{"mesh": 0}], "scenes": [{"nodes": [0]}], "scene": 0}
+    if picture:
+        mime, image = picture; at.append({"componentType": 5126, "count": len(p), "type": "VEC2", "bufferView": view(np.tile(np.array([[0, 1], [1, 1], [1, 0], [0, 0]], "<f4"), (len(p) // 4, 1)).tobytes())}); prim["attributes"]["TEXCOORD_0"] = len(at) - 1; prim["attributes"].pop("COLOR_0", None)
+        doc["images"] = [{"bufferView": view(image), "mimeType": mime}]; doc["textures"] = [{"source": 0} if mime != "image/webp" else {"extensions": {"EXT_texture_webp": {"source": 0}}}]; doc["materials"] = [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}]
+        if mime == "image/webp": doc["extensionsUsed"] = doc["extensionsRequired"] = ["EXT_texture_webp"]
     while len(body) % 4: body.append(0)
     doc["buffers"][0]["byteLength"] = len(body); j = json.dumps(doc).encode(); j += b" " * (-len(j) % 4)
     data = struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(body), 0x004E4942) + bytes(body)
@@ -48,6 +52,12 @@ def glb(name, parts, draco=None):
 
 
 glb("027.glb", box((0.9, 0.7, 0.3), (0.3, 0.5, 0.25))); glb("27-shiny.glb", box((0.5, 0.9, 0.4), (0.3, 0.5, 0.25))); glb("mystery.glb", box((0.5, 0.5, 0.9), (0.4, 0.3, 0.4)))
+try:
+    import io
+    from PIL import Image, ImageDraw
+    sheet = Image.new("RGB", (64, 64), (230, 60, 60)); d = ImageDraw.Draw(sheet); d.rectangle((32, 0, 63, 31), (60, 200, 90)); d.rectangle((0, 32, 31, 63), (70, 90, 230)); d.rectangle((32, 32, 63, 63), (240, 210, 60))
+    for name, kind in (("060.glb", "webp"), ("063.glb", "png")): b = io.BytesIO(); sheet.save(b, kind, **({"quality": 95} if kind == "webp" else {})); glb(name, box((1, 1, 1), (0.4, 0.45, 0.4)), picture=("image/" + kind, b.getvalue()))
+except ImportError as e: print("No pictures:", e)
 try:
     import DracoPy
     p, n, c, t = box((1, 1, 1), (0.35, 0.4, 0.35)); glb("050.glb", (p, n, c, t), DracoPy.encode(p, t.reshape(-1, 3), normals=n))

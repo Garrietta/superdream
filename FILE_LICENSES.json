@@ -99,7 +99,7 @@
     },
     "android/NOTICES.md": {
       "license": "MIT",
-      "sha256": "81f8f5517d33e43a992f4f89bc0fea590b4052c36f81709ca5486e3fd7ad6d39",
+      "sha256": "0a68dd706fcfe15ea791787f246b933db3ca28a0af03b66957af3dd21620698c",
       "source": "android/NOTICES.md"
     },
     "android/README.md": {
@@ -179,7 +179,7 @@
     },
     "android/assets.py": {
       "license": "MIT",
-      "sha256": "218f5ed50fe997451b32c19ba6ae2746305f3e380bf2919e55962128488350c5",
+      "sha256": "97c6fcb4cf9cb2cac96e7adc9a58f9a7e092834de5e939d1b24c7c1281d02976",
       "source": "android/assets.py"
     },
     "android/build.gradle.kts": {
@@ -379,7 +379,7 @@
     },
     "android/native/CMakeLists.txt": {
       "license": "MIT",
-      "sha256": "a4e0a2719d0bb73678bbefaf0944a2ac83341d9e3bb20af7da7fa7cd23e88207",
+      "sha256": "6bdec093f5ca290942c4e30947888d2eff846a85e6eedeedf28f19b3cbc5f0a9",
       "source": "android/native/CMakeLists.txt"
     },
     "android/native/compression/check.c": {
@@ -409,7 +409,7 @@
     },
     "android/native/fetch.sh": {
       "license": "MIT",
-      "sha256": "6b769d63fb1264757ba9b7e4aa9937ab59576870b6d0e9cca0899f4338b0331c",
+      "sha256": "3a9a18f5332b4f2520748210a1c6dace1dfa26459dc99de0f075ef3be2834165",
       "source": "android/native/fetch.sh"
     },
     "android/native/support.h": {
@@ -419,12 +419,12 @@
     },
     "android/native/vector_image.c": {
       "license": "MIT",
-      "sha256": "42db97f0a776b6873fe6c3b2ba41504469fedbcc5adb9fcba09124218d07897e",
+      "sha256": "adfbb86d2007bbf7061c96ab68f2ea24a63cb9680ae9152720d8c160b23f4c69",
       "source": "android/native/vector_image.c"
     },
     "android/native/vector_image.h": {
       "license": "MIT",
-      "sha256": "2150f491f428b9924dc18b1da41cb49d61681129c6d98f40ee50177d38e9996b",
+      "sha256": "8bb125162bb779a83bd4f208643f408619551b3df24a109d1c358063c42f6eac",
       "source": "android/native/vector_image.h"
     },
     "android/settings.gradle.kts": {
@@ -474,12 +474,12 @@
     },
     "android/swift/Check/main.swift": {
       "license": "MIT",
-      "sha256": "be75a6ec8021b89211db613c74430925315ce1151eba5e4ee1a852ed98338a76",
+      "sha256": "00bed1aec0a93ca0562569517a4a6a718c0e09b048377479e626539336b92c25",
       "source": "android/swift/Check/main.swift"
     },
     "android/swift/Check/samples.py": {
       "license": "MIT",
-      "sha256": "e97a6f78f7799c83e3094515626891447869c6c504804c4a21c86d3b8819b9b1",
+      "sha256": "06f32391f1535491833cb61cd141ac769e6915f6beccf51d6e1f60cd79085d76",
       "source": "android/swift/Check/samples.py"
     },
     "android/swift/Console/Android.swift": {
@@ -564,7 +564,7 @@
     },
     "android/swift/Shims/ImageIO/ImageIO.swift": {
       "license": "MIT",
-      "sha256": "a29f4be540918d7cf179006ae072214da0ec81020e4b3a31d0d54658e423cab7",
+      "sha256": "0e77942273f7308ad0b9334af6d5361d7d04fd27c817432a84cb7afd56277684",
       "source": "android/swift/Shims/ImageIO/ImageIO.swift"
     },
     "android/swift/Shims/Metal/Metal.swift": {

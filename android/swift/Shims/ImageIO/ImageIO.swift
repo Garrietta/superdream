@@ -11,15 +11,20 @@ public enum ReverieImages { nonisolated(unsafe) public static var decoder: ((Dat
 public final class CGImageSource: @unchecked Sendable {
   let data: Data; private var image: CGImage?
   init(_ d: Data) { data = d }
-  var type: String? { data.starts(with: [0x89, 0x50, 0x4e, 0x47]) ? "public.png" : data.starts(with: [0xff, 0xd8]) ? "public.jpeg" : data.count > 12 && data[data.startIndex + 4..<data.startIndex + 8].elementsEqual("ftyp".utf8) ? "public.heic" : nil }
+  var type: String? { data.starts(with: [0x89, 0x50, 0x4e, 0x47]) ? "public.png" : data.starts(with: [0xff, 0xd8]) ? "public.jpeg" : data.count > 12 && data[data.startIndex + 4..<data.startIndex + 8].elementsEqual("ftyp".utf8) ? "public.heic" : data.count > 16 && data.starts(with: "RIFF".utf8) && data[data.startIndex + 8..<data.startIndex + 12].elementsEqual("WEBP".utf8) ? "org.webmproject.webp" : nil }
   /// Width and height from a PNG header, without decoding.
   var size: (Int, Int)? {
     if type == "public.png", data.count > 24 { func n(_ o: Int) -> Int { (0..<4).reduce(0) { $0 << 8 | Int(data[data.startIndex + o + $1]) } }; return (n(16), n(20)) }
+    if type == "org.webmproject.webp" { var w: Int32 = 0, h: Int32 = 0; return data.withUnsafeBytes { reverie_webp_size($0.baseAddress, $0.count, &w, &h) } ? (Int(w), Int(h)) : nil }
     return decoded().map { ($0.width, $0.height) }
   }
   func decoded() -> CGImage? {
     if let image { return image }
     if type == "public.heic" { image = ReverieImages.decoder?(data).map { CGImage(width: $0.width, height: $0.height, pixels: $0.premultipliedRGBA) }; return image }
+    if type == "org.webmproject.webp" {
+      guard let (w, h) = size, w > 0, h > 0, w <= 16384, h <= 16384 else { return nil }; var px = [UInt8](repeating: 0, count: w * h * 4)
+      let ok = data.withUnsafeBytes { d in px.withUnsafeMutableBufferPointer { reverie_webp_decode(d.baseAddress, d.count, $0.baseAddress, Int32(w), Int32(h)) } }; if ok { image = CGImage(width: w, height: h, pixels: px) }; return image
+    }
     image = data.withUnsafeBytes { raw -> CGImage? in
       guard let base = raw.baseAddress, let s = plutovg_surface_load_from_image_data(base, Int32(raw.count)) else { return nil }; defer { plutovg_surface_destroy(s) }
       let w = Int(plutovg_surface_get_width(s)), h = Int(plutovg_surface_get_height(s)), stride = Int(plutovg_surface_get_stride(s)), p = plutovg_surface_get_data(s)!
