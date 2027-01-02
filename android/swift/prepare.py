@@ -69,6 +69,19 @@ EDITS |= {
 # What the scene test sets by hand and looks at (android/swift/Game/Studio.swift).
 EDITS |= {
     # A calmer battle camera on a tall screen (android/swift/Game/Camera.swift).
+    # People of the field have a size that the player can choose. Their footprint keeps the game's own.
+    "TunnelExit.swift": [("scale = 0.84 * (appearance", "scale = 0.84 * ReverieScale.people * (appearance"), ("pose.scale = 0.84\n", "pose.scale = 0.84 * ReverieScale.people\n"), ("graphic: girl ? 89 : 0, scale: 0.84,", "graphic: girl ? 89 : 0, scale: 0.84 * ReverieScale.people,")],
+    "SpringJet.swift": [("graphic: Int32(avatar.graphic), scale: 0.84,", "graphic: Int32(avatar.graphic), scale: 0.84 * ReverieScale.people,")],
+    # What they ride grows with them, about the surface of the water.
+    "SurfRide.swift": [("body.scale = contact.scale * amount", "body.scale = contact.scale * amount * ReverieScale.people"), ("flotation - contact.submerged * amount", "flotation - contact.submerged * amount * ReverieScale.people"),
+                       ("(flotation + (marill ? -0.072 : -0.085) - 0.027 * motion) * seat", "(flotation + (marill ? -0.072 : -0.085) * ReverieScale.people - 0.027 * motion) * seat"), ("trainer.lift += contact.seatAdjustment * seat\n", "trainer.lift += contact.seatAdjustment * seat * ReverieScale.people\n")],
+    # The other trainer stands at their mark as a battle opens, and trainers of every class have a figure for battles.
+    "Encounter.swift": [("  private(set) var trainerOpening = false\n", "  var trainerOpening = false\n  private var rival = ReverieRival()\n"),
+                        ("      trainerOpening = trainer && playerOpening\n", "      trainerOpening = trainer && playerOpening\n      rival = trainerOpening && duel.lesson == nil ? ReverieRival(portrait: intro.opponent.portrait) : ReverieRival()\n"),
+                        ("    wallyIntro?.prepare(self)\n", "    wallyIntro?.prepare(self)\n    rival.hear(text, thrown: (foeThrow ?? 0) >= 0)\n"),
+                        ("    finish?.stage(&result, ally: allySlot)\n", "    finish?.stage(&result, ally: allySlot)\n    if finish == nil { rival.stage(&result) }\n")],
+    "MoveCameraFinish.swift": [("import Foundation\n", "import Foundation\nimport ReverieCast\n"), ("  private static func loadPortraits(", "  static func looks(_ portrait: Int32) -> [Int32] { portraits[portrait] ?? [] }\n  private static func loadPortraits("),
+                               ("    return candidates.filter { _, ids in\n      ids.allSatisfy { id in\n", "    return candidates.merging(ReverieRival.portraits) { _, all in all }.filter { _, ids in\n      ids.allSatisfy { id in\n        if ReveriePeople.stands(Int(id)) { return true }\n")],
     "MoveCamera.swift": [("    roll = lens.values.z\n    size = lens.values.w\n", "    roll = lens.values.z\n    size = lens.values.w\n    ReverieCamera.steady(self, poses, aspect: aspect, &center, &theta, &slope, &roll, &size)\n")],
     "Session.swift": [("import enum PlatformKit.QuickResume\n", "")],
     # Linux keeps an attribute's name in a space of its own.
@@ -85,14 +98,17 @@ EDITS |= {
     # Hand-made performances belong to hand-made skeletons only.
     "TakeStage.swift": [(f"event.duel.costumes[{k}]?.pack.usesPackRig == true ? 0", f"(event.duel.costumes[{k}]?.pack).map {{ $0.usesPackRig || PersonalMotion.expected[$0.species] != $0.joints }} == true ? 0") for k in ("own", "other")],
     "NPCTradeScene.swift": [("!mesh.usesPackRig,", "!mesh.usesPackRig, !mesh.joints.sharesMotion,")],
-    "EmeraldProfile.swift": [("private(set) var mapID: Int32 = -1", "var mapID: Int32 = -1"), ("private(set) var region: Region?", "var region: Region?"), ("private var player: FieldActor?", "var player: FieldActor?")],
+    "EmeraldProfile.swift": [("  static let person: Float = 0.84\n  static let radius: Float = 0.23 * person\n  static let separation: Float = 0.68 * person\n", "  static let footprint: Float = 0.84\n  static var person: Float { footprint * ReverieScale.people }\n  static let radius: Float = 0.23 * footprint\n  static let separation: Float = 0.68 * footprint\n"),
+                             ("0.25 * FieldScale.person)", "0.25 * FieldScale.footprint)"), ("private(set) var mapID: Int32 = -1", "var mapID: Int32 = -1"), ("private(set) var region: Region?", "var region: Region?"), ("private var player: FieldActor?", "var player: FieldActor?")],
     "HumanCatalog.swift": [("import Foundation\n", "import Foundation\nimport ReverieCast\n"), ("GenerationValue(loadAvailable)", "GenerationValue { ReveriePeople.dress(loadAvailable($0)) }")],
+    "PropCatalog.swift": [("import Foundation\n", "import Foundation\nimport ReverieCast\n"), ("GenerationValue(loadPacks)", "GenerationValue { ReveriePeople.furnish(loadPacks($0)) }")],
     "Renderer.swift": [("static let shadowSize = 3200", "static let shadowSize = 2048"), ("extension Renderer {\n  fileprivate func soften", "extension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\nextension Renderer {\n  fileprivate func soften"),
                        # The light check leaves out one thing after the other.
-                       # The player's own figure also stands in battles, where the game takes one from the pack of creatures.
-                       ("      if !stage || poses[8135] != nil || poses[8136] != nil, let profile {", "      let thrower = poses[410] != nil ? HumanCatalog.thrower : nil\n      if !stage || thrower != nil || poses[8135] != nil || poses[8136] != nil, let profile {"),
-                       ("for id in poses.keys where !stage || id == 8135 || id == 8136 {", "for id in poses.keys where !stage || id == 8135 || id == 8136 || (id == 410 && thrower != nil) {"),
-                       ("guard let url = (pitching ? WallyThrow.directory : props[id]) ??", "guard let url = (id == 410 && thrower != nil ? thrower : pitching ? WallyThrow.directory : props[id]) ??"),
+                       # The player's own figure also stands in battles, where the game takes one from the pack of creatures. So do balls and the bag.
+                       ("      if !stage || poses[8135] != nil || poses[8136] != nil, let profile {", "      var things = [Int32: URL](); for id in [400, 401, 402, 403, FlightArrival.shell] + HumanCatalog.staged.keys where poses[id] != nil { things[id] = HumanCatalog.thing(id, &poses) }\n      if poses[410] != nil { things[410] = HumanCatalog.thrower }\n      if !stage || !things.isEmpty || poses[8135] != nil || poses[8136] != nil, let profile {"),
+                       ("for id in poses.keys where !stage || id == 8135 || id == 8136 {", "for id in poses.keys where !stage || id == 8135 || id == 8136 || things[id] != nil {"),
+                       ("guard let url = (pitching ? WallyThrow.directory : props[id]) ??", "guard let url = things[id] ?? (pitching ? WallyThrow.directory : props[id]) ??"),
+                       ("        if landed, pack === rescue, chunk.actor == 401 {", "        if landed, pack === rescue, chunk.actor == 401, !replaced.contains(FlightArrival.shell) {"),
                        ("    guard !ash, court == nil, !transform.active,", "    guard ReverieLight.mode != 1, !ash, court == nil, !transform.active,"),
                        ("    if cast == .moving, let stillMap, let stillCopy, let stillAlways {\n", "    Renderer.latest = self; let sunlight = frame.common.light; if !casting { frame.common.light.columns.3.z -= ReverieLight.distance }; defer { frame.common.light = sunlight }\n    if cast == .moving, let stillMap, let stillCopy, let stillAlways {\n"),
                        ("    var air = airy ? wind?.air ?? Wind.Air() : Wind.Air()\n", "    var air = airy && ReverieLight.mode != 2 ? wind?.air ?? Wind.Air() : Wind.Air()\n"),

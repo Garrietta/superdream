@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Invented people for the import test, one in each format that Reverie reads. Usage: people.py FOLDER"""
+"""Invented people and things for the import test, in the formats that Reverie reads. Usage: people.py FOLDER"""
 import io, json, math, struct, sys
 from pathlib import Path
 import numpy as np
@@ -137,5 +137,34 @@ def glb(path, rig, colors, skirt=False, angle=45):
     path.write_bytes(struct.pack("<III", 0x46546C67, 2, 28 + len(j) + len(body)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(body), 0x004E4942) + bytes(body))
 
 
-pmx(out / "Brendan"); smd(out / "Bug Catcher"); glb(out / "nurse.glb", True, PINK, True); glb(out / "Professor Birch.glb", False, COOL, angle=10)
+def ball(folder):
+    """A closed ball that lies on its side in the file, as OBJ with its paint in a second file."""
+    folder.mkdir(exist_ok=True); rows, cols = 24, 48; o = ["mtllib ball.mtl"]; faces = {"Upper": [], "Lower": [], "Band": [], "Button": []}; turn = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]]); k = 0
+    def patch(name, at, rows, cols):
+        nonlocal k
+        for r in range(rows + 1):
+            for c in range(cols + 1): p = turn @ np.array(at(r / rows, c / cols)) * 7 + (3, -2, 5); o.append("v " + " ".join(f"{x:.5f}" for x in p))
+        for r in range(rows):
+            for c in range(cols): a = k + r * (cols + 1) + c + 1; b = a + cols + 1; faces[name].append(f"f {a} {a + 1} {b + 1} {b}")
+        k += (rows + 1) * (cols + 1)
+    def zone(a, b, size=1.0): return lambda r, c: (size * math.sin(a + (b - a) * r) * math.sin(2 * math.pi * c), size * math.cos(a + (b - a) * r), size * math.sin(a + (b - a) * r) * math.cos(2 * math.pi * c))
+    h = math.pi / 2; patch("Upper", zone(0, h - .08), rows // 2, cols); patch("Band", zone(h - .08, h + .08, .985), 3, cols); patch("Lower", zone(h + .08, math.pi), rows // 2, cols)
+    patch("Button", lambda r, c: (.16 * r * math.cos(2 * math.pi * c), .16 * r * math.sin(2 * math.pi * c), 1.03 - .05 * r * r), 4, 20)
+    for name, l in faces.items(): o += ["usemtl " + name] + l
+    (folder / "ball.obj").write_text("\n".join(o) + "\n"); (folder / "ball.mtl").write_text("newmtl Upper\nKd 0.05 0.62 0.60\nnewmtl Lower\nKd 0.95 0.95 0.95\nnewmtl Band\nKd 0.06 0.06 0.08\nnewmtl Button\nKd 0.97 0.97 0.97\n")
+
+
+def berry(folder):
+    """As glTF, with the numbers and the picture in files beside it."""
+    (folder / "textures").mkdir(parents=True, exist_ok=True); Image.fromarray(np.dstack([np.tile(np.linspace(a, b, 64)[:, None], (1, 64)) for a, b in ((60, 40), (110, 70), (230, 190))]).astype("u1")).save(folder / "textures/skin 1.png")
+    s = Shape(); s.ball((0, .5, 0), (.5, .45, .5), "skin", "x"); p, n, uv, _, t = s.done(); uv = np.stack([uv[:, 0], 1 - p[:, 1]], 1); blobs = [p.astype("<f4"), n.astype("<f4"), uv.astype("<f4"), t.reshape(-1).astype("<u4")]; at, views = 0, []
+    for b in blobs: views.append({"buffer": 0, "byteOffset": at, "byteLength": b.nbytes}); at += b.nbytes
+    (folder / "scene.bin").write_bytes(b"".join(b.tobytes() for b in blobs)); doc = {"asset": {"version": "2.0"}, "buffers": [{"uri": "scene.bin", "byteLength": at}], "bufferViews": views, "images": [{"uri": "textures/skin%201.png"}], "textures": [{"source": 0}],
+        "materials": [{"extensions": {"KHR_materials_pbrSpecularGlossiness": {"diffuseFactor": [1, 1, 1, 1], "diffuseTexture": {"index": 0}}}}], "extensionsUsed": ["KHR_materials_pbrSpecularGlossiness"], "nodes": [{"mesh": 0}], "scenes": [{"nodes": [0]}], "scene": 0,
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": len(p), "type": "VEC3", "min": p.min(0).tolist(), "max": p.max(0).tolist()}, {"bufferView": 1, "componentType": 5126, "count": len(p), "type": "VEC3"}, {"bufferView": 2, "componentType": 5126, "count": len(p), "type": "VEC2"}, {"bufferView": 3, "componentType": 5125, "count": t.size, "type": "SCALAR"}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "indices": 3, "material": 0}]}]}
+    (folder / "scene.gltf").write_text(json.dumps(doc))
+
+
+pmx(out / "Brendan"); smd(out / "Bug Catcher"); glb(out / "nurse.glb", True, PINK, True); glb(out / "Professor Birch.glb", False, COOL, angle=10); ball(out / "Poke Ball"); berry(out / "Oran Berry")
 print(sorted(str(f.relative_to(out)) for f in out.rglob("*") if f.is_file()))

@@ -43,6 +43,11 @@
       "find": "paint.sample(wrapped, cry)",
       "use": "paint.sample(surfaced, cry)",
       "adreno": true
+    },
+    {
+      "why": "The lid of a ball is the part with red corners. A player's own ball has other colours and marks its lid instead.",
+      "find": "a.r>a.g*2){",
+      "use": "(a.r>a.g*2 || a.tree==9)){"
     }
   ],
   "Meadow.metal": [

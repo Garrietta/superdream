@@ -30,12 +30,16 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import androidx.core.util.Consumer
@@ -67,7 +71,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         super.onCreate(state)
         window.setDecorFitsSystemWindows(false)
         screen = SurfaceView(this).apply { holder.addCallback(this@MainActivity); isFocusable = true; isFocusableInTouchMode = true }
-        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share, { smooth = !smooth; pace() }, { calm = !calm; camera() }, ::openModels, ::openPeople, ::checkLight)
+        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share, { smooth = !smooth; pace() }, { calm = !calm; camera() }, { size = (size + 1) % sizes.size; stature() }, ::openModels, ::openPeople, ::checkLight)
         models = ModelsView(this, ::model, ::pickModels, { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 3) }, ::askLink, ::closeModels).apply { visibility = View.GONE }
         people = ModelsView(this, ::person, { pickFiles(4) }, { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 5) }, {}, ::closePeople, true, ::askWho, ::askDrop).apply { visibility = View.GONE }
         setContentView(FrameLayout(this).apply { addView(screen, MATCH_PARENT, MATCH_PARENT); addView(home, MATCH_PARENT, MATCH_PARENT); addView(models, MATCH_PARENT, MATCH_PARENT); addView(people, MATCH_PARENT, MATCH_PARENT) })
@@ -85,7 +89,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private fun begin(assets: File, certificates: File, support: File) {
         val bad = Game.start(support.path, assets.path, cacheDir.path, certificates.path, Files.log(this).path, BuildConfig.VERSION_NAME)
         if (bad != null) { home.fail("This phone’s graphics can’t run Reverie. $bad"); return }
-        started = true; Game.active(visible); pace(); camera(); power.addThermalStatusListener(mainExecutor, heat); val h = screen.holder; if (h.surface.isValid) surfaceChanged(h, 0, screen.width, screen.height); edges(); ask("status"); if (older) home.note("The graphics of this version crashed on this phone, so the ones from before are in use. Please share the log.")
+        started = true; Game.active(visible); pace(); camera(); stature(); power.addThermalStatusListener(mainExecutor, heat); val h = screen.holder; if (h.surface.isValid) surfaceChanged(h, 0, screen.width, screen.height); edges(); ask("status"); if (older) home.note("The graphics of this version crashed on this phone, so the ones from before are in use. Please share the log.")
     }
 
     // The loop
@@ -179,14 +183,22 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private fun person(what: String, build: JSONObject.() -> Unit) = ask("people") { put("act", what); build() }
     private fun openPeople() { people.visibility = View.VISIBLE; awake(true); person("open") {} }
     private fun closePeople() { people.visibility = View.GONE; awake(false); person("close") {}; thread { arrivals.deleteRecursively() }; ask("status") }
-    /** One model may stand for several people. */
+    /** One model may stand for several people or things. */
     private fun askWho(id: String, file: String, now: List<Int>) {
-        val on = BooleanArray(roster.size) { roster[it].first in now }
-        AlertDialog.Builder(this).setTitle("Who is ${file.substringAfterLast('/')}?").setMultiChoiceItems(Array(roster.size) { roster[it].second }, on) { _, i, yes -> on[i] = yes }
-            .setPositiveButton("Done") { _, _ -> person("choose") { put("id", id); put("who", JSONArray(roster.filterIndexed { i, _ -> on[i] }.map { it.first })) } }.setNeutralButton("Nobody") { _, _ -> person("choose") { put("id", id); put("who", JSONArray()) } }.setNegativeButton("Cancel", null).show()
+        val picked = now.toMutableSet(); var shown = roster; val dp = resources.displayMetrics.density; val side = (20 * dp).toInt()
+        val list = ListView(this).apply { choiceMode = ListView.CHOICE_MODE_MULTIPLE; isVerticalScrollBarEnabled = true }
+        fun fill() { list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_multiple_choice, shown.map { it.second }); for ((i, r) in shown.withIndex()) list.setItemChecked(i, r.first in picked) }
+        list.setOnItemClickListener { _, _, i, _ -> val r = shown[i].first; if (list.isItemChecked(i)) picked.add(r) else picked.remove(r) }
+        val plain = { s: String -> java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).filter { it.isLetterOrDigit() || it == ' ' }.lowercase() }
+        val search = EditText(this).apply { hint = "Search, such as Steven or Great Ball"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS; isSingleLine = true
+            addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun afterTextChanged(s: android.text.Editable?) { val q = plain(s.toString().trim()); shown = roster.filter { q in plain(it.second) }; fill() } }) }
+        // What is chosen already comes first.
+        shown = roster.sortedBy { it.first !in picked }; fill()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(side, 0, side, 0) }); addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)) }
+        AlertDialog.Builder(this).setTitle("What is ${file.substringAfterLast('/')}?").setView(box).setPositiveButton("Done") { _, _ -> person("choose") { put("id", id); put("who", JSONArray(picked.toList())) } }.setNeutralButton("Nothing") { _, _ -> person("choose") { put("id", id); put("who", JSONArray()) } }.setNegativeButton("Cancel", null).show()
     }
     private fun askDrop(id: String, name: String) { AlertDialog.Builder(this).setTitle(name).setMessage("Take your model out and use the one that comes with the graphics?").setPositiveButton("Take out") { _, _ -> person("remove") { put("id", id) } }.setNegativeButton("Keep", null).show() }
-    private val shapes = setOf("pmx", "smd", "glb"); private val paints = setOf("png", "jpg", "jpeg", "bmp", "tga", "webp")
+    private val shapes = setOf("pmx", "smd", "glb", "gltf", "obj"); private val paints = setOf("png", "jpg", "jpeg", "bmp", "tga", "webp", "mtl", "bin")
     /** Copies models and their pictures into the app. Archives are opened, each into a folder with its own name. */
     private fun welcome(picked: List<Uri>, tree: Boolean) {
         people.copying(0, 0)
@@ -195,7 +207,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
                 arrivals.deleteRecursively(); arrivals.mkdirs(); val found = ArrayList<Pair<Uri, String>>(); val wanted = shapes + paints + "zip"
                 if (tree) walk(picked[0], DocumentsContract.getTreeDocumentId(picked[0]), "", found, 0, wanted) else for (u in picked) found.add(u to (nameOf(u) ?: "model.glb"))
                 val good = found.filter { ending(it.second) in wanted }
-                require(good.any { ending(it.second) in shapes + "zip" }) { if (found.any { ending(it.second) in setOf("rar", "7z") }) "Reverie opens .zip archives. Unpack .rar and .7z files first, for example in My Files, and choose the folder." else "There are no .pmx, .smd or .glb models in what you chose. Other formats, such as .fbx, .dae or .mdl, can be turned into .glb with Blender." }
+                require(good.any { ending(it.second) in shapes + "zip" }) { if (found.any { ending(it.second) in setOf("rar", "7z") }) "Reverie opens .zip archives. Unpack .rar and .7z files first, for example in My Files, and choose the folder." else "There are no .pmx, .smd, .obj, .glb or .gltf models in what you chose. Other formats, such as .fbx, .dae or .mdl, can be turned into .glb with Blender." }
                 var room = 3L shl 30
                 for ((i, f) in good.withIndex()) {
                     runOnUiThread { people.copying(i, good.size) }; val to = File(arrivals, clean(f.second)); to.parentFile?.mkdirs()
@@ -285,6 +297,10 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private val settings by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
     private var smooth: Boolean get() = settings.getBoolean("smooth", false); set(v) { settings.edit().putBoolean("smooth", v).apply() }
     private var calm: Boolean get() = settings.getBoolean("calm", true); set(v) { settings.edit().putBoolean("calm", v).apply() }
+    /** How large people are in the field, against the game's own size. */
+    private val sizes = listOf("as in the original" to 1.0, "larger" to 1.3, "very large" to 1.6)
+    private var size: Int get() = settings.getInt("size", 1).coerceIn(sizes.indices); set(v) { settings.edit().putInt("size", v).apply() }
+    private fun stature() { ask("size") { put("scale", sizes[size].second) }; home.size(sizes[size].first) }
     private fun camera() { ask("camera") { put("calm", calm) }; home.camera(calm) }
     private fun pace() { ask("pace") { put("fps", if (smooth) 120 else 60); put("full", smooth) }; home.pace(smooth); if (screen.holder.surface.isValid) rate(screen.holder.surface) }
     private val power by lazy { getSystemService(PowerManager::class.java) }

@@ -181,6 +181,7 @@ import RvGPU
     case "models": model(q)
     case "people": people(q)
     case "pace": pace = q["fps"] as? Double ?? Double(q["fps"] as? Int ?? 60); ReveriePicture.limit = q["full"] as? Bool == true ? 1e9 : 3.0e6
+    case "size": ReverieScale.people = min(2, max(0.5, Float(q["scale"] as? Double ?? 1.3)))
     case "camera": ReverieCamera.calm = q["calm"] as? Bool ?? true
     case "heat": ProcessInfo.reportedThermalState = .init(rawValue: min(3, q["level"] as? Int ?? 0)) ?? .nominal; ProcessInfo.reportedPowerSaving = q["saving"] as? Bool ?? false
     case "choose": if let a = alert, let i = q["index"] as? Int, a.actions.indices.contains(i) { alert = nil; a.choose(i) }

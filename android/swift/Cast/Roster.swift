@@ -6,7 +6,8 @@ public struct Role: Sendable {
   public let id: Int, name: String, also: [String]
   init(_ id: Int, _ name: String, _ also: String...) { (self.id, self.name, self.also) = (id, name, also) }
 
-  public static let all: [Role] = [
+  public static let all: [Role] = people + things
+  public static let people: [Role] = [
     Role(0, "Brendan (you)", "brendan", "yuuki", "ruby hero"), Role(89, "May (you)", "may", "haruka"), Role(64, "Professor Birch", "professor birch", "prof birch", "birch", "odamaki"), Role(215, "Mom", "mom", "mother", "player s mother"),
     Role(135, "Wally", "wally", "mitsuru"), Role(134, "Steven Stone", "steven", "steven stone", "daigo"), Role(133, "Wallace", "wallace", "mikuri"), Role(218, "Juan", "juan", "adan"), Role(219, "Scott", "scott", "enishida"),
     Role(125, "Roxanne", "roxanne", "tsutsuji"), Role(126, "Brawly", "brawly", "touki"), Role(127, "Wattson", "wattson", "tessen"), Role(128, "Flannery", "flannery", "asuna"), Role(129, "Norman", "norman", "senri"), Role(130, "Winona", "winona", "nagi"), Role(131, "Liza", "liza", "lan"), Role(132, "Tate", "tate", "fuu"),
@@ -26,7 +27,7 @@ public struct Role: Sendable {
   public static func named(_ id: Int) -> String { all.first { $0.id == id }?.name ?? "Number \(id)" }
 
   /// The looks that go with someone: the player also swims, rides and throws.
-  enum Look { case walk, race, trick, pitch }
+  enum Look: Sendable { case walk, race, trick, pitch }
   static func looks(_ id: Int) -> [(slot: Int, look: Look)] {
     switch id {
     case 0: return [(0, .walk), (3, .walk), (2, .walk), (111, .walk), (137, .walk), (1, .race), (63, .trick), (410, .pitch)]

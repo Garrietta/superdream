@@ -41,17 +41,20 @@ The original animates imported models of eight species. Here the others move as 
 
 The log that the app can share has a line for every ten seconds of play: frames, the time for the game, the interface and each pass on the graphics chip. The picture is drawn with fewer pixels when the chip cannot keep up, down to 55 percent each way.
 
-## Your own characters
+## Your own characters and items
 
-Home → **Use your own character models** takes `.pmx` (MikuMikuDance), `.smd` and `.glb` files with their pictures, as a `.zip` or a folder. They stay on the phone, and this repository contains none. Use only models you may use. The code is in `swift/Cast`:
+Home → **Use your own character and item models** takes `.pmx` (MikuMikuDance), `.smd`, `.obj`, `.glb` and `.gltf` files with their pictures, as a `.zip` or a folder. They stay on the phone, and this repository contains none. Use only models you may use. The code is in `swift/Cast`:
 
-- `Formats.swift` reads the three formats, and `Tidy.swift` removes see-through layers and unfolds mirrored pictures.
+- `Formats.swift` reads the formats, and `Tidy.swift` removes see-through layers and unfolds mirrored pictures.
 - `Limbs.swift` recognises bones by name: Mixamo, VRM, Biped, Blender, MikuMikuDance and handheld games. A model without bones gets joints estimated from its shape.
 - `Body.swift` turns the figure to the front, lets its arms down, and works out standing, walking, throwing and cycling poses with the hands and feet where the game expects them.
 - `Roster.swift` says who can be replaced and matches files by name, such as `Steven.pmx` or `Hiker/model.smd`. Trainers of several classes share a figure in Emerald.
+- `Thing.swift` and `Things.swift` do the same for items: the twelve kinds of Poké Ball, items on the ground, berries, boulders and more. A ball is stood upright by its colours and cut in two, so that it opens.
 - `Wardrobe.swift` is the screen's state and writes finished figures in the format of the graphics pack.
 
-`swift/Check/people.py` makes the invented figures that the automatic test uses.
+`swift/Check/people.py` makes the invented figures and items that the automatic test uses.
+
+**People outdoors** on the home screen sets how large people are in the field. The original draws them at 0.84 of their height. What they bump into keeps its size. In battles the other trainer now stands at their mark while they speak (`swift/Game/Rival.swift`), where the original camera looks at an empty place.
 
 ## Build
 

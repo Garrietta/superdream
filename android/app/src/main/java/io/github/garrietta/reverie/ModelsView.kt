@@ -36,7 +36,7 @@ class ModelsView(c: Context, private val act: (String, JSONObject.() -> Unit) ->
     private var rows = listOf<Row>(); private var stage = "closed"; private var copying = false
     private val faces = object : LruCache<String, android.graphics.Bitmap>(8 shl 20) { override fun sizeOf(k: String, b: android.graphics.Bitmap) = b.byteCount }
 
-    private val heading = if (people) "Your own characters" else "Your own models"
+    private val heading = if (people) "Your own characters and items" else "Your own models"
     private val title = label(heading, 26f, Color.WHITE, true)
     private val text = label("", 15f, pale)
     private val bar = ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000; progressTintList = ColorStateList.valueOf(mint); indeterminateTintList = ColorStateList.valueOf(mint) }
@@ -80,9 +80,9 @@ class ModelsView(c: Context, private val act: (String, JSONObject.() -> Unit) ->
         val busy = e.optString("busy"); val chosen = e.optInt("chosen"); val count = e.optInt("files"); val mine = e.optInt("mine"); val saved = e.optInt("saved"); val working = busy.isNotEmpty()
         text.text = when {
             working -> busy + (e.optString("detail").takeIf { it.isNotEmpty() && stage != "source" }?.let { ": $it" } ?: "") + (if (stage == "motion") "\nKeep Reverie open and on screen. If it stops, you can go on from here later." else "")
-            people && stage == "matches" -> (if (count == 1) "One model found." else "$count models found.") + " $chosen of the game’s people get one. Tap a model to say who it is."
-            people && stage == "installed" -> (if (chosen == 1) "One character is ready." else "$chosen characters are ready.") + (if (e.optInt("failed") > 0) " ${e.optInt("failed")} didn’t work." else "") + " You’ll see them the next time you play."
-            people && stage == "source" -> "Put your own 3D characters in place of the game’s people. Reverie reads .pmx, .smd and .glb. Keep the pictures with the model: pick the .zip as you got it, or its folder. The app finds people by the names of files and folders, such as Brendan, Steven or Hiker, and you can correct it. They walk, ride and throw by themselves. Use models you made or may use. They stay on this phone." + (if (mine > 0) "\n\nIn use now. Tap one to take it out." else "")
+            people && stage == "matches" -> (if (count == 1) "One model found." else "$count models found.") + " $chosen of the game’s people and things get one. Tap a model to say what it is."
+            people && stage == "installed" -> (if (chosen == 1) "One model is ready." else "$chosen models are ready.") + (if (e.optInt("failed") > 0) " ${e.optInt("failed")} didn’t work." else "") + " You’ll see them the next time you play."
+            people && stage == "source" -> "Put your own 3D models in place of the game’s people and things: trainers, Poké Balls, berries, boulders. Reverie reads .pmx, .smd, .obj, .glb and .gltf. Keep the pictures with the model: pick the .zip as you got it, or its folder. The app goes by the names of files and folders, such as Steven, Hiker, Poké Ball or Great Ball, and you can correct it. People walk, ride and throw by themselves, and balls open. Use models you made or may use. They stay on this phone." + (if (mine > 0) "\n\nIn use now. Tap one to take it out." else "")
             stage == "matches" -> "$chosen of $count files chosen." + (if (e.optInt("unmatched") > 0) " ${e.optInt("unmatched")} have a name the app can’t match." else "") + (if (e.optInt("conflicts") > 0) " ${e.optInt("conflicts")} compete for the same place. Tap the one you want." else "")
             stage == "motion" || stage == "archive" -> "$chosen ready to install." + (if (e.optInt("failed") > 0) " ${e.optInt("failed")} didn’t work." else "") + " Most move with the game’s general animations. A few stand still."
             stage == "installed" -> "Your models are installed. You’ll see them the next time you play."
@@ -92,7 +92,7 @@ class ModelsView(c: Context, private val act: (String, JSONObject.() -> Unit) ->
         keepScreenOn = working; bar.shown(working); val done = e.optDouble("done", -1.0); bar.isIndeterminate = done < 0; if (done >= 0) bar.progress = (done * 1000).toInt(); news.text = e.optString("trouble")
         sources.shown(stage == "source" && !working); again.shown(saved > 0); again.text = "Continue the last import, $saved models"; forget.shown(saved > 0); remove.shown(mine > 0); remove.text = if (people) "Remove all $mine" else "Remove my $mine models"
         val listed = stage in listOf("matches", "motion", "archive"); list.shown(listed || people && (stage == "installed" || stage == "source" && mine > 0 && !working)); some.shown(listed && !working); all.text = if (stage == "matches") "All matches" else "All of them"; none.text = if (stage == "matches") "None" else "Only those that move"
-        go.shown(listed && !working || stage == "installed"); go.isEnabled = stage == "installed" || chosen > 0; go.alpha = if (go.isEnabled) 1f else 0.35f; go.text = when (stage) { "matches" -> if (people) (if (chosen == 1) "Use this character" else "Use these $chosen characters") else "Prepare $chosen models"; "installed" -> "Done"; else -> "Install $chosen models" }
+        go.shown(listed && !working || stage == "installed"); go.isEnabled = stage == "installed" || chosen > 0; go.alpha = if (go.isEnabled) 1f else 0.35f; go.text = when (stage) { "matches" -> if (people) (if (chosen == 1) "Use this model" else "Use these $chosen models") else "Prepare $chosen models"; "installed" -> "Done"; else -> "Install $chosen models" }
         back.shown(stage != "installed"); back.text = if (working) (if (yes(e, "stopping")) "Stopping…" else "Stop") else if (listed) "Back" else "Close"
     }
     fun back() { if (copying) return; val working = last.optString("busy").isNotEmpty(); when { working -> act("cancel") {}; stage in listOf("matches", "motion", "archive") -> act("back") {}; else -> close() } }

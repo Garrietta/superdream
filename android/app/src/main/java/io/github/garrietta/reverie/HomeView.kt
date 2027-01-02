@@ -20,7 +20,7 @@ import android.widget.TextView
 
 /** The one screen around the game: add the cartridge, get the graphics, play. */
 @SuppressLint("ViewConstructor")
-class HomeView(c: Context, pick: () -> Unit, get: () -> Unit, stop: () -> Unit, begin: () -> Unit, share: () -> Unit, pace: () -> Unit, camera: () -> Unit, models: () -> Unit, people: () -> Unit, light: () -> Unit) : ScrollView(c) {
+class HomeView(c: Context, pick: () -> Unit, get: () -> Unit, stop: () -> Unit, begin: () -> Unit, share: () -> Unit, pace: () -> Unit, camera: () -> Unit, size: () -> Unit, models: () -> Unit, people: () -> Unit, light: () -> Unit) : ScrollView(c) {
     private val dp = resources.displayMetrics.density
     private val mint = Color.rgb(139, 232, 208); private val pale = Color.rgb(201, 192, 224); private val coral = Color.rgb(255, 160, 140)
     private val title = label("Reverie", 34f, Color.WHITE, true)
@@ -35,8 +35,9 @@ class HomeView(c: Context, pick: () -> Unit, get: () -> Unit, stop: () -> Unit, 
     private val log = button("Share log", false, share)
     private val motion = button("", false, pace)
     private val lens = button("", false, camera)
+    private val tall = button("", false, size)
     private val own = button("Use your own Pokémon models", false, models).apply { visibility = GONE }
-    private val cast = button("Use your own character models", false, people).apply { visibility = GONE }
+    private val cast = button("Use your own character and item models", false, people).apply { visibility = GONE }
     private val sun = button("Light check", false, light).apply { visibility = GONE }
     private var ready = false
 
@@ -52,7 +53,7 @@ class HomeView(c: Context, pick: () -> Unit, get: () -> Unit, stop: () -> Unit, 
     init {
         setBackgroundColor(Color.rgb(19, 14, 32)); isFillViewport = true
         val column = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        for ((v, gap) in listOf(title to 0, lead to 2, rom to 26, art to 12, bar to 14, cancel to 4, play to 22, own to 12, cast to 10, motion to 10, lens to 10, news to 14, about to 28, sun to 10, log to 4))
+        for ((v, gap) in listOf(title to 0, lead to 2, rom to 26, art to 12, bar to 14, cancel to 4, play to 22, own to 12, cast to 10, motion to 10, lens to 10, tall to 10, news to 14, about to 28, sun to 10, log to 4))
             column.addView(v, LinearLayout.LayoutParams(if (v === log || v === cancel || v === sun) WRAP_CONTENT else MATCH_PARENT, WRAP_CONTENT).apply { topMargin = (gap * dp).toInt() })
         addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER_HORIZONTAL))
         setOnApplyWindowInsetsListener { _, i -> val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); pad(s.left, s.top, s.right, s.bottom); i }
@@ -70,6 +71,7 @@ class HomeView(c: Context, pick: () -> Unit, get: () -> Unit, stop: () -> Unit, 
 
     fun pace(smooth: Boolean) { motion.text = if (smooth) "Picture: up to 120 fps and full sharpness. Warmer, uses more battery" else "Picture: 60 fps, cooler phone" }
     fun camera(calm: Boolean) { lens.text = if (calm) "Battle camera: calm" else "Battle camera: lively, as in the original" }
+    fun size(name: String) { tall.text = "People outdoors: $name" }
     fun say(s: String) { news.setTextColor(pale); news.text = s }
     fun note(s: String) = say(s)
     fun fail(s: String) { news.setTextColor(coral); news.text = s }
