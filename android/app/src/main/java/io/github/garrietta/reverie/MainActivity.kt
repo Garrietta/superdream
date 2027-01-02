@@ -11,7 +11,9 @@ import android.os.CombinedVibration
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.text.InputType
 import android.view.Choreographer
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -24,6 +26,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.window.OnBackInvokedDispatcher
 import androidx.core.util.Consumer
@@ -40,6 +43,7 @@ import kotlin.math.abs
 class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCallback {
     private lateinit var screen: SurfaceView
     private lateinit var home: HomeView
+    private lateinit var models: ModelsView
     private val vibrator by lazy { getSystemService(VibratorManager::class.java) }
     private var started = false; private var visible = false; private var playing = false; private var keys = 0; private var stickX = 0f; private var stickY = 0f
     private var fold = FloatArray(4)
@@ -53,8 +57,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         super.onCreate(state)
         window.setDecorFitsSystemWindows(false)
         screen = SurfaceView(this).apply { holder.addCallback(this@MainActivity); isFocusable = true; isFocusableInTouchMode = true }
-        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share) { smooth = !smooth; pace() }
-        setContentView(FrameLayout(this).apply { addView(screen, MATCH_PARENT, MATCH_PARENT); addView(home, MATCH_PARENT, MATCH_PARENT) })
+        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share, { smooth = !smooth; pace() }, ::openModels)
+        models = ModelsView(this, ::model, ::pickModels, { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 3) }, ::askLink, ::closeModels).apply { visibility = View.GONE }
+        setContentView(FrameLayout(this).apply { addView(screen, MATCH_PARENT, MATCH_PARENT); addView(home, MATCH_PARENT, MATCH_PARENT); addView(models, MATCH_PARENT, MATCH_PARENT) })
         screen.setOnTouchListener { _, e -> touch(e); true }
         window.decorView.setOnApplyWindowInsetsListener { v, i -> v.post { edges() }; v.onApplyWindowInsets(i) }
         onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
@@ -87,6 +92,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
                 "cancelled" -> home.note("Download stopped.")
                 "imported" -> if (!e.optTrue("emerald")) home.fail("That isn’t the Emerald version this app knows. It needs the original English release (SHA-1 f3ae0881…).") else home.note("${e.getString("title")} added.")
                 "error" -> home.fail(e.getString("text"))
+                "models" -> models.show(e)
                 "alert" -> alert(e)
                 "library" -> leave()
                 "sound" -> Game.sound(e.optTrue("on"))
@@ -123,15 +129,59 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         screen.postDelayed({ ask("play"); home.visibility = View.GONE; home.say(""); screen.requestFocus() }, 80)
     }
     private fun leave() { ask("leave"); playing = false; home.visibility = View.VISIBLE; Game.sound(false); awake(false); window.insetsController?.show(WindowInsets.Type.systemBars()); ask("status") }
-    private fun back() { if (playing) leave() else finish() }
+    private fun back() { if (playing) leave() else if (models.visibility == View.VISIBLE) models.back() else finish() }
+
+    // The player's own models
+    private val incoming by lazy { File(filesDir, "Incoming models") }
+    private fun model(what: String, build: JSONObject.() -> Unit) = ask("models") { put("act", what); build() }
+    private fun openModels() { models.visibility = View.VISIBLE; awake(true); model("open") {} }
+    private fun closeModels() { models.visibility = View.GONE; awake(false); model("close") {}; ask("status") }
+    private fun pickModels() = startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 2)
+    private fun askLink() {
+        val field = EditText(this).apply { hint = "https://github.com/owner/project"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI }
+        AlertDialog.Builder(this).setTitle("Public GitHub link").setMessage("The app reads the list of .glb files there and downloads only those you choose.").setView(field)
+            .setPositiveButton("Look") { _, _ -> model("scan") { put("kind", "github"); put("paths", JSONArray().put(field.text.toString().trim())) } }.setNegativeButton("Cancel", null).show()
+    }
+    /** Copies what was picked into the app, where the importer can read it again and again. */
+    private fun bring(picked: List<Uri>, tree: Boolean) {
+        models.copying(0, 0)
+        thread {
+            val r = runCatching {
+                incoming.deleteRecursively(); incoming.mkdirs(); val found = ArrayList<Pair<Uri, String>>()
+                if (tree) walk(picked[0], DocumentsContract.getTreeDocumentId(picked[0]), "", found, 0) else for (u in picked) found.add(u to (nameOf(u) ?: "model.glb"))
+                val good = found.filter { (_, n) -> n.substringAfterLast('.').lowercase() in (if (tree) listOf("glb") else listOf("glb", "zip", "dreampack", "prismpack")) }
+                require(good.isNotEmpty()) { "There are no .glb files in what you chose. Other model formats have to be turned into .glb first, for example with Blender." }
+                val single = good.singleOrNull()?.second?.substringAfterLast('.')?.lowercase(); require(single != null || good.all { it.second.lowercase().endsWith(".glb") }) { "Choose either .glb files or one .zip." }
+                val out = ArrayList<String>(); val taken = HashSet<String>()
+                for ((i, f) in good.withIndex()) {
+                    runOnUiThread { models.copying(i, good.size) }; var name = f.second.split('/').joinToString("/") { it.replace(Regex("[\\\p{Cntrl}]"), "_").trimStart('.').ifEmpty { "_" } }
+                    while (!taken.add(name.lowercase())) name = name.substringBeforeLast('.') + "_." + name.substringAfterLast('.')
+                    val to = File(incoming, name); to.parentFile?.mkdirs(); contentResolver.openInputStream(f.first)!!.use { a -> to.outputStream().use { a.copyTo(it, 1 shl 18) } }; out.add(to.path)
+                }
+                (if (tree) "folder" else if (single == "zip") "zip" else if (single == "glb" || single == null) "files" else "pack") to (if (tree) listOf(incoming.path) else out)
+            }
+            runOnUiThread { r.onSuccess { (kind, paths) -> models.copied(); model("scan") { put("kind", kind); put("paths", JSONArray(paths)) } }.onFailure { incoming.deleteRecursively(); models.fail(it.message ?: "Couldn’t read those files.") } }
+        }
+    }
+    private fun walk(tree: Uri, id: String, at: String, out: ArrayList<Pair<Uri, String>>, depth: Int) {
+        if (depth > 12 || out.size > 20_000) return
+        contentResolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)?.use { c ->
+            while (c.moveToNext()) { val child = c.getString(0); val name = c.getString(1) ?: continue
+                if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) walk(tree, child, "$at$name/", out, depth + 1) else if (name.lowercase().endsWith(".glb")) out.add(DocumentsContract.buildDocumentUriUsingTree(tree, child) to at + name) }
+        }
+    }
+    private fun nameOf(u: Uri) = contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     private fun awake(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     private fun hideBars() = window.insetsController?.run { systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsets.Type.systemBars()) }
     private fun pick() = startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1)
     override fun onActivityResult(request: Int, result: Int, data: Intent?) {
-        super.onActivityResult(request, result, data); val u = data?.data ?: return; if (request != 1 || result != RESULT_OK) return; home.say("Checking the game…")
+        super.onActivityResult(request, result, data)
+        if (result == RESULT_OK && request == 2) { val many = data?.clipData; bring(if (many != null) List(many.itemCount) { many.getItemAt(it).uri } else listOfNotNull(data?.data).ifEmpty { return }, false); return }
+        if (result == RESULT_OK && request == 3) { bring(listOf(data?.data ?: return), true); return }
+        val u = data?.data ?: return; if (request != 1 || result != RESULT_OK) return; home.say("Checking the game…")
         thread {
             val r = runCatching {
-                val name = contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "game.gba"
+                val name = nameOf(u) ?: "game.gba"
                 val to = File(File(cacheDir, "import").apply { deleteRecursively(); mkdirs() }, name.replace('/', '_')); var n = 0L
                 contentResolver.openInputStream(u)!!.use { i -> to.outputStream().use { o -> val b = ByteArray(1 shl 16); while (true) { val k = i.read(b); if (k < 0) break; n += k; require(n <= 33_554_432) { "That file is too large to be a cartridge. Choose the .gba file itself, not an archive." }; o.write(b, 0, k) } } }
                 to

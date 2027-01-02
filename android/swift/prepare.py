@@ -10,13 +10,23 @@ import json, os, re, sys, zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CONSOLE = ["Package", "InstalledContent", "ContentStore", "PackDownload", "ModelSource", "PersonalArtwork", "Library/DeckShell"]
+CONSOLE = ["Package", "InstalledContent", "ContentStore", "PackDownload", "ModelSource", "PersonalArtwork", "PersonalImport", "Library/DeckShell"]
 # Files of which only the first part is about data. The rest is iPhone screens.
 CUT = {"Library/Library": "private let pearl", "Library/SaveBackup": "#if os(iOS)"}
 # Exact edits where Linux spells or sizes something differently, or its compiler needs a type named.
 EDITS = {
     "ContentStore.swift": [("info.st_size", "Int64(info.st_size)")],
     "ModelSource.swift": [("NSURLAuthenticationMethodServerTrust", '"NSURLAuthenticationMethodServerTrust"')],
+    # Picked files are copied into the app first, so their place is enough to find them again.
+    "PersonalImport.swift": [("""        var stale = false
+        let url = try URL(
+          resolvingBookmarkData: data, options: [.withoutUI],
+          relativeTo: nil, bookmarkDataIsStale: &stale)
+        guard !stale, url.isFileURL else { throw ImportProblem.permission }
+        return url""", """        let url = URL(fileURLWithPath: String(decoding: data, as: UTF8.self))
+        guard FileManager.default.fileExists(atPath: url.path) else { throw ImportProblem.permission }
+        return url"""), ("""      return try file.bookmarkData(
+        options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)""", "      return Data(file.path.utf8)"), ("root: URL = .cachesDirectory", "root: URL = ReverieFolders.support.appendingPathComponent(\"Caches\")"), ("cacheDirectory: URL = .cachesDirectory", "cacheDirectory: URL = ReverieFolders.support.appendingPathComponent(\"Caches\")")],
     "SaveBackup.swift": [('return value.hasPrefix("/var/") || value.hasPrefix("/tmp/") ? "/private" + value : value', "return value")],
     "PackDownload.swift": [('Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"', "ReverieFolders.console"), ("NSURLAuthenticationMethodServerTrust", '"NSURLAuthenticationMethodServerTrust"')]
         + [(f"{o}.allows{k}NetworkAccess = false", "") for o in ("request", "config") for k in ("Expensive", "Constrained")],
@@ -35,6 +45,10 @@ EDITS |= {
 }
 # What the scene test sets by hand and looks at (android/swift/Game/Studio.swift).
 EDITS |= {
+    "Session.swift": [("import enum PlatformKit.QuickResume\n", "")],
+    # Linux keeps an attribute's name in a space of its own and takes no position in it.
+    "QuickResume.swift": [('"com.superdream.battery"', '"user.superdream.battery"'), ("getxattr(resume.path, attribute, $0.baseAddress, $0.count, 0, 0)", "getxattr(resume.path, attribute, $0.baseAddress, $0.count)"), ("setxattr(draft.path, attribute, $0.baseAddress, $0.count, 0, 0)", "setxattr(draft.path, attribute, $0.baseAddress, $0.count, 0)")],
+    "EmeraldPersonal.swift": [("guard data.count == 1 << 24, digest(data) == TerrainCartridge.revision else {", "#if REVERIE_TEST\n    let known = ReverieShelf.standIn != nil\n#else\n    let known = digest(data) == TerrainCartridge.revision\n#endif\n    guard data.count == 1 << 24, known else {")],
     "EmeraldProfile.swift": [("private(set) var mapID: Int32 = -1", "var mapID: Int32 = -1"), ("private(set) var region: Region?", "var region: Region?"), ("private var player: FieldActor?", "var player: FieldActor?")],
     "Renderer.swift": [("extension Renderer {\n  fileprivate func soften", "#if REVERIE_TEST\nextension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\n#endif\nextension Renderer {\n  fileprivate func soften"),
                        ("  private var town: TownAssets?\n", "  private var town: TownAssets?; var studioLight = matrix_identity_float4x4\n"),
@@ -130,6 +144,8 @@ def main():
     for name, mark in CUT.items():
         text = (ios / "Console" / (name + ".swift")).read_text(); assert mark in text, name
         write(src / "CartridgeUI" / (Path(name).name + ".swift"), port(text[:text.index(mark)], web, Path(name).name + ".swift"))
+    text = (ios / "Platform/Engine/Session.swift").read_text(); a, b = text.index("public enum QuickResume {"), text.index("public struct StageCue")
+    write(src / "CartridgeUI/QuickResume.swift", port("import CryptoKit\nimport Foundation\n" + text[a:b], web, "QuickResume.swift"))
     for f in sorted((HERE / "Console").glob("*.swift")): write(src / "CartridgeUI" / f.name, f.read_text())
     game = ios / "Packages/Emerald"; listed = [n for n in (game / "Sources.txt").read_text().split() if n.endswith(".swift")]
     extra = json.loads((game / "package.json").read_text())["support"] + ["Package.swift"]

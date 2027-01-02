@@ -140,6 +140,13 @@ jobs:
           set -o pipefail
           rom=$(PATH=/tmp/bin:$PATH bash setup sample | head -1)
           timeout 1500 /tmp/reverie/.build/debug/reverie-check /tmp/support /tmp/assets /tmp/out world "$rom" 2>&1 | tail -120
+      - name: Import invented models
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -o pipefail
+          pip install --break-system-packages -q DracoPy || true; python3 android/swift/Check/samples.py /tmp/samples; find /tmp/support -maxdepth 2 -name "*.gba" -delete
+          timeout 1800 /tmp/reverie/.build/debug/reverie-check /tmp/support /tmp/assets /tmp/out models /tmp/samples 2>&1 | tail -80
       - name: Previews
         if: ${{ !cancelled() }}
         run: python3 android/swift/preview.py /tmp/out

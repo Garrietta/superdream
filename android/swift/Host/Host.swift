@@ -22,6 +22,33 @@ import RvGPU
   /// Frames a second at most. Twice as many are smoother, and warm the phone.
   private var pace = 60.0, ran = -1.0
 
+  /// The screen for the player's own models, while it is open.
+  private var models: ReverieModels?, asked = 0.0
+  private func model(_ q: [String: Any]) {
+    let id = q["id"] as? String ?? "", on = q["on"] as? Bool ?? false
+    if q["act"] as? String == "open" {
+      guard game == nil, ready != nil, let c = cartridge else { tell("models", ["stage": "closed", "trouble": "Add your game and the 3D graphics first."]); return }
+      let m = models ?? ReverieModels(Self.package) { [weak self] u in self?.ready = u; self?.status() }; models = m; m.open(c); return
+    }
+    guard let m = models else { return }
+    switch q["act"] as? String {
+    case "scan": let p = q["paths"] as? [String] ?? [], kind = q["kind"] as? String ?? ""
+      if kind == "pack", let f = p.first, let c = cartridge { m.add(pack: URL(fileURLWithPath: f), c) } else { m.scan(kind: kind, kind == "github" ? p.compactMap { URL(string: $0) } : p.map { URL(fileURLWithPath: $0, isDirectory: kind == "folder") }) }
+    case "toggle": if q["stage"] as? String == "matches" || m.matching { m.choose(id, on: on) } else { m.keep(id) }
+    case "all": m.chooseAll(on)
+    case "keepAll": m.keepAll(movingOnly: q["moving"] as? Bool ?? false)
+    case "convert": m.convert()
+    case "finish": m.finish()
+    case "resume": m.resume()
+    case "discard": m.discard()
+    case "remove": if let c = cartridge { m.remove(c) }
+    case "back": m.back()
+    case "cancel": m.cancel()
+    case "close": m.close(); models = nil
+    default: break
+    }
+  }
+
   func start(support: String, assets: String, version: String, validate: Bool) -> String? {
     ReverieFolders.support = URL(fileURLWithPath: support, isDirectory: true); ReverieFolders.assets = URL(fileURLWithPath: assets, isDirectory: true); ReverieFolders.version = version
     ReverieFonts.directory = ReverieFolders.assets.appendingPathComponent("fonts", isDirectory: true); ReverieShelf.open([Self.package])
@@ -62,7 +89,7 @@ import RvGPU
     window.hinge = f.insetBy(dx: f.width < 16 ? (f.width - 16) / 2 : 0, dy: f.height < 16 ? (f.height - 16) / 2 : 0)
   }
   func frame(_ now: Double, _ next: Double, _ rate: Double) -> Bool {
-    if rate > pace * 1.25, now - ran < 1 / pace - 0.5 / rate { return false }; ran = now; let rate = min(rate, pace)
+    if rate > pace * 1.25, now - ran < 1 / pace - 0.5 / rate { return false }; ran = now; let rate = min(rate, pace); if let models, now - asked > 0.15 { asked = now; if let n = models.news() { tell("models", n) } }
     CADisplayLink.screenRate = rate; let begun = CACurrentMediaTime(), work = processorTime(); RunLoop.main.run(until: Date.distantPast)
     window.tick(now, next: now + 1 / rate); let told = CACurrentMediaTime(), worked = processorTime(); spent.game += told - begun; spent.busy += worked - work; ticks += 1; defer { measure(now, CACurrentMediaTime() - begun) }
     guard let surface, let compositor, compositor.needed(window.layer), let raw = rvSurfaceNext(surface) else { return false }; let open = CACurrentMediaTime(); spent.window += open - told
@@ -96,6 +123,7 @@ import RvGPU
     case "cancel": job?.cancel()
     case "play": play()
     case "leave": leave()
+    case "models": model(q)
     case "pace": pace = q["fps"] as? Double ?? Double(q["fps"] as? Int ?? 60); ReveriePicture.limit = q["full"] as? Bool == true ? 1e9 : 3.0e6
     case "heat": ProcessInfo.reportedThermalState = .init(rawValue: min(3, q["level"] as? Int ?? 0)) ?? .nominal; ProcessInfo.reportedPowerSaving = q["saving"] as? Bool ?? false
     case "choose": if let a = alert, let i = q["index"] as? Int, a.actions.indices.contains(i) { alert = nil; a.choose(i) }

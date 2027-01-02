@@ -23,8 +23,11 @@ target_compile_definitions(reverie_vector PUBLIC PLUTOVG_BUILD_STATIC PRIVATE PL
 target_include_directories(reverie_vector PUBLIC ${LIBS}/plutovg/include ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${LIBS}/plutovg/source)
 set_target_properties(reverie_compression reverie_vector PROPERTIES C_STANDARD 11)
 
-add_library(reverie_models STATIC draco_missing.c)
-target_include_directories(reverie_models PRIVATE ${ROOT}/ios/Import/GLB)
+# Reads compressed meshes in the models a player imports.
+file(GLOB_RECURSE DRACO ${LIBS}/draco/draco/*.cc)
+add_library(reverie_models STATIC ${ROOT}/ios/Import/GLB/DracoBridge.cpp ${DRACO})
+target_include_directories(reverie_models PRIVATE ${ROOT}/ios/Import/GLB SYSTEM PRIVATE ${LIBS}/draco)
+set_target_properties(reverie_models PROPERTIES CXX_STANDARD 17)
 # Everything the Swift code links.
 add_custom_target(reverie_all DEPENDS reverie_core reverie_gpu reverie_vector reverie_compression reverie_models)
 if(ANDROID)

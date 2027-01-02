@@ -18,7 +18,7 @@ MainActor.assumeIsolated {
     let end = CACurrentMediaTime() + seconds
     while CACurrentMediaTime() < end {
       now = max(now + 1 / 60.0, CACurrentMediaTime()); _ = reverieFrame(now, now + 1 / 60.0, 60)
-      for e in ReverieTest.events() { let k = e["event"] as? String ?? ""; if k != "progress", k != "wave", k != "tick" { print("event", e) }; if k == "error" { fail("\(e["text"] ?? "")") }; if done(e) { return e } }
+      for e in ReverieTest.events() { let k = e["event"] as? String ?? ""; if k == "models" { var s = e; s["rows"] = nil; print("event", s); if let r = e["rows"] as? [[String: Any]], !r.isEmpty { print("  first of \(r.count):", r[0]) } } else if k != "progress", k != "wave", k != "tick" { print("event", e) }; if k == "error" { fail("\(e["text"] ?? "")") }; if done(e) { return e } }
       usleep(2000)
     }
     return nil
@@ -48,6 +48,18 @@ MainActor.assumeIsolated {
         step(name + String(format: ": processor %.1f ms a frame, ", spent.dropFirst(2).reduce(0, +) / Double(max(1, spent.count - 2))) + studio.sun()); print("light", studio.light)
       }
     } catch { fail("studio: \(error)") }
+  }
+  // The player's own models: invented boxes, named like the real thing, go through matching, conversion and installing.
+  if steps.contains("models"), let folder = args.last {
+    ReverieTest.standIn(true); ReverieTest.ask(["do": "import", "path": folder + "/blank.gba"]); _ = run(600) { $0["event"] as? String == "status" && $0["busy"] as? Bool == false && $0["pack"] as? Bool == true }; ReverieTest.ask(["do": "models", "act": "open"])
+    func until(_ stage: String, _ seconds: Double = 300) -> [String: Any]? { let e = run(seconds) { ($0["event"] as? String == "models") && ($0["stage"] as? String == stage) && $0["busy"] == nil || $0["trouble"] != nil }; if e?["trouble"] != nil || e == nil { fail("models: no \(stage): \(e ?? [:])"); return nil }; return e }
+    let list = (try? FileManager.default.contentsOfDirectory(atPath: folder + "/models"))?.sorted().map { folder + "/models/" + $0 } ?? []
+    if until("source") != nil { step("models open"); ReverieTest.ask(["do": "models", "act": "scan", "kind": "files", "paths": list])
+      if let m = until("matches") { step("matched \(m["chosen"] ?? 0) of \(m["files"] ?? 0)"); if m["chosen"] as? Int != list.count - 1 { fail("wrong number of matches") }; ReverieTest.ask(["do": "models", "act": "convert"])
+        if let c = until("motion", 600) { step("converted \(c["chosen"] ?? 0), failed \(c["failed"] ?? 0)"); if c["chosen"] as? Int != list.count - 1 { fail("not every model was converted: \(c)") }; ReverieTest.ask(["do": "models", "act": "finish"])
+          if until("installed", 900) != nil { step("installed"); ReverieTest.ask(["do": "models", "act": "close"]); ReverieTest.ask(["do": "models", "act": "open"])
+            if let s = until("source") { step("the game now uses \(s["mine"] ?? 0) of them"); if s["mine"] as? Int != list.count - 1 { fail("the models are not in use") } }
+            ReverieTest.ask(["do": "models", "act": "remove"]); if let s = run(600, until: { $0["event"] as? String == "models" && $0["stage"] as? String == "source" && $0["busy"] == nil && $0["mine"] as? Int == 0 }) { step("removed, \(s["mine"] ?? 0) left") } else { fail("the models did not go away") } } } } }
   }
   if steps.contains("play"), let rom = args.last, rom.hasSuffix(".gba") {
     ReverieTest.standIn(true); ReverieTest.ask(["do": "import", "path": rom]); _ = run(2); ReverieTest.ask(["do": "play"])
