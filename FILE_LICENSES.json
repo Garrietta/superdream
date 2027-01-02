@@ -19,7 +19,7 @@
     },
     ".github/workflows/android.yml": {
       "license": "MIT",
-      "sha256": "ac497e6bea07d8b738dc1121e585480ca16df9b65e132fbcf021a32c57d52e93",
+      "sha256": "d6b8c8ad794a8e27d60ac6d5068bf3b3973b2a51ce86aa48b207389ff8ac9fe2",
       "source": ".github/workflows/android.yml"
     },
     ".github/workflows/source.yml": {
@@ -434,7 +434,7 @@
     },
     "android/shaders/build.py": {
       "license": "MIT",
-      "sha256": "63ae9df2efeff99fabb39dc3a34ae8e406cdb17e14d2b576f8e82f59b931bd69",
+      "sha256": "e701dab6e2cee7ce89e8b8ccbdf968abf8c2dccb23f28edf97c762fdc3eaf384",
       "source": "android/shaders/build.py"
     },
     "android/shaders/compositor.metal": {
@@ -449,7 +449,7 @@
     },
     "android/shaders/patches.json": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "e24b19c4a3aa42bbe349b4bd13043cdcea88912e52fbecbc33ef69b90f4f1c86",
+      "sha256": "fb1bfd2a2803a3d1a4a68fe82acb79296ad5faf99180cf9165520a83739f3388",
       "source": "android/shaders/patches.json"
     },
     "android/shaders/prelude.slang": {
@@ -474,7 +474,7 @@
     },
     "android/swift/Check/main.swift": {
       "license": "MIT",
-      "sha256": "1c19bd175d972a0350396ce585d93e858e2cd2c7092e9fdf984f4e6870a52720",
+      "sha256": "73c11f587c81d3fedeab08d047028a35d1717f3bd29d5a502f29e840a2de0d92",
       "source": "android/swift/Check/main.swift"
     },
     "android/swift/Check/samples.py": {
@@ -504,13 +504,18 @@
     },
     "android/swift/Game/Roles.swift": {
       "license": "MIT",
-      "sha256": "2f0b83b7449869edf7ebd39c5ef65ab0389c489b8b12ab5ad28f059a347ce843",
+      "sha256": "fbb18a62e0cba39c9d1899c1a19f325812721d201e3abeb278bb6390466ba399",
       "source": "android/swift/Game/Roles.swift"
     },
     "android/swift/Game/Studio.swift": {
       "license": "MIT",
-      "sha256": "ef24b29b55a396f8b693ca199b572c1754433153f0bb7dbdb21a36fcd5681848",
+      "sha256": "b448c71693ef71fcdfd44a123a0e2ec8971424342b7f9976479f9ddf19ac3878",
       "source": "android/swift/Game/Studio.swift"
+    },
+    "android/swift/Game/Tailor.swift": {
+      "license": "MIT",
+      "sha256": "22e1856a71405c849b2ace59a66e5ba4f452c5a62fe1a310dab44f93ba921c1c",
+      "source": "android/swift/Game/Tailor.swift"
     },
     "android/swift/Host/Host.swift": {
       "license": "MIT",
@@ -679,7 +684,7 @@
     },
     "android/swift/prepare.py": {
       "license": "MIT",
-      "sha256": "1290d3c788a84005267df1bab3435310f34407959e4ad0fd46d148d1b07d6fba",
+      "sha256": "e09db79b0d2b82a4046b19fefd3b193e43026a13dcbea77680268b840eca559a",
       "source": "android/swift/prepare.py"
     },
     "android/swift/preview.py": {

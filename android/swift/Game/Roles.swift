@@ -56,7 +56,8 @@ nonisolated enum ReverieRoles {
   private typealias Vertex = GLB.Vertex
 
   /// Leaves the model with bones that the shared motion understands, or with none.
-  static func fit(_ model: inout PersonalGLB.Model, national: Int) {
+  static func fit(_ model: inout PersonalGLB.Model, _ entry: [String: Any]) {
+    let national = entry["national"] as? Int ?? 0; if ReverieTailor.fit(&model.mesh, entry) { return }
     let size = model.mesh.parts.reduce(0) { $0 + $1.vertices.count * 28 + $1.indices.count * 4 }, count = model.mesh.parts.reduce(0) { $0 + $1.vertices.count }
     guard size < 8 << 20, count > 0 else { model.mesh.joints.removeAll(); return }
     if !adopt(&model.mesh, national: national), !invent(&model.mesh, national: national) { model.mesh.joints.removeAll() }
@@ -140,15 +141,19 @@ nonisolated enum ReverieRoles {
       guard p.skinned else { return p.vertices }
       return p.vertices.map { var v = $0; for k in 0..<4 { v.skin[k] = UInt8(to[Int(v.skin[k])]) }; return v }
     }
-    // Loose pieces, such as eyes, go with the nearest skin.
-    let skin = mesh.parts.indices.filter { mesh.parts[$0].skinned }.flatMap { parts[$0] }, near = stride(from: 0, to: skin.count, by: max(1, skin.count / 1500)).map { skin[$0] }
-    for i in mesh.parts.indices where !mesh.parts[i].skinned {
+    attach(&parts, mesh.parts.map(\.skinned))
+    relax(&parts, &bones, lower.filter { names[$0.0] != nil }.map { (to[$0.0], $0.1.flatMap { names[$0] == nil ? nil : to[$0] }, $0.2.flatMap { names[$0] == nil ? nil : to[$0] }) }, tall: tall)
+    finish(&mesh, parts, bones); return true
+  }
+
+  /// Loose pieces, such as eyes, go with the nearest skin.
+  static func attach(_ parts: inout [[GLB.Vertex]], _ skinned: [Bool]) {
+    let skin = parts.indices.filter { skinned[$0] }.flatMap { parts[$0] }, near = stride(from: 0, to: skin.count, by: max(1, skin.count / 1500)).map { skin[$0] }
+    for i in parts.indices where !skinned[i] && !near.isEmpty {
       let box = parts[i].reduce((V(repeating: .infinity), V(repeating: -.infinity))) { (simd_min($0.0, $1.point), simd_max($0.1, $1.point)) }, middle = (box.0 + box.1) / 2
       let row = near.min { simd_distance_squared($0.point, middle) < simd_distance_squared($1.point, middle) }!.skin
       for k in parts[i].indices { parts[i][k].skin = row }
     }
-    relax(&parts, &bones, lower.filter { names[$0.0] != nil }.map { (to[$0.0], $0.1.flatMap { names[$0] == nil ? nil : to[$0] }, $0.2.flatMap { names[$0] == nil ? nil : to[$0] }) }, tall: tall)
-    finish(&mesh, parts, bones); return true
   }
 
   private static func finish(_ mesh: inout GLB.Mesh, _ parts: [[Vertex]], _ bones: [Bone]) {

@@ -24,7 +24,8 @@ import simd
     profile.encounter.available = renderer.supportsRescue
   }
   /// Draws `frames` frames of a map and returns the last, as a picture, and the milliseconds the processor spent on each.
-  public func show(map: Int32, x: Float, z: Float, people: [Person] = [], frames: Int = 6) throws -> (CGImage, [Double]) {
+  public func show(map: Int32, x: Float, z: Float, people: [Person] = [], size: (Int, Int)? = nil, frames: Int = 6) throws -> (CGImage, [Double]) {
+    if let size { view.drawableSize = CGSize(width: size.0, height: size.1) }
     profile.mapID = map; profile.region = RegionStream.catalog[map]; profile.missing = []
     if profile.region == nil && map != Region.town { print("no region for", map) }
     var hero = FieldActor(); hero.id = 255; hero.x = x; hero.z = z; hero.face = 1; hero.phase = 1; profile.player = hero

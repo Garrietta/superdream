@@ -59,7 +59,7 @@ private final class ModelTransfer: NSObject,""")],
 }
 AHEAD = ("var ahead = radvisory(ra_offset: 0, ra_count: Int32(clamping: bytes))\n    _ = fcntl(fd, F_RDADVISE, &ahead)", "_ = posix_fadvise(fd, 0, off_t(bytes), POSIX_FADV_WILLNEED)\n")
 EDITS |= {
-    "RenderCanvas.swift": [("let density = wanted, tiled = self.tiled", "let density = min(wanted, ReveriePicture.share(width, height)), tiled = self.tiled")],
+    "RenderCanvas.swift": [("let density = wanted, tiled = self.tiled", "let density = min(wanted, ReveriePicture.share(width, height)), tiled = self.tiled"), ("private static let floor = 0.7", "private static let floor = 0.55")],
     "Region.swift": [AHEAD], "PackCache.swift": [AHEAD],
     "BerryBlenderHUD.swift": [(" as CTFont\n", ".ctFont\n")],
     "App.swift": [("#if targetEnvironment(macCatalyst)\n        MacKeys.merge(&game.pad)\n      #endif", "ReveriePad.merge(&game.pad)")],
@@ -73,9 +73,15 @@ EDITS |= {
     "QuickResume.swift": [('"com.superdream.battery"', '"user.superdream.battery"')],
     "EmeraldPersonal.swift": [("guard data.count == 1 << 24, digest(data) == TerrainCartridge.revision else {", "#if REVERIE_TEST\n    let known = ReverieShelf.standIn != nil\n#else\n    let known = digest(data) == TerrainCartridge.revision\n#endif\n    guard data.count == 1 << 24, known else {"),
         # Models whose bones were given roles (android/swift/Game/Roles.swift) move too. Work saved before that is made again.
-        ("      motion: { rig, parts in\n        PersonalMotion.supports", "      motion: { rig, parts in\n        ReverieRoles.marked(rig) || PersonalMotion.supports"), ('let version = "personal-5"', 'let version = "personal-5-roles-1"')],
-    "PersonalGLB.swift": [("if !compatible, motion != nil { model.mesh.joints.removeAll() }", 'if !compatible, motion != nil { ReverieRoles.fit(&model, national: entry["national"] as? Int ?? 0) }')],
+        ("      motion: { rig, parts in\n        PersonalMotion.supports", "      motion: { rig, parts in\n        ReverieRoles.marked(rig) || PersonalMotion.supports"), ('let version = "personal-5"', 'let version = "personal-5-roles-2"')],
+    "PersonalGLB.swift": [("if !compatible, motion != nil { model.mesh.joints.removeAll() }", 'if !compatible, motion != nil { ReverieRoles.fit(&model, entry) }')],
+    "PersonalMotion.swift": [("280: 31, 283: 31, 288: 33,\n", "280: 31, 283: 31, 288: 33,\n    289: 38, 380: 58, 408: 30, 74: 37, 75: 46, 76: 36, 66: 60, 376: 49, 203: 34, 32: 37, 384: 50,  // See android/swift/Game/Tailor.swift\n")],
+    # The bones as the file has them, before those without skin are left out.
+    "GLB.swift": [("    public var textures = [Texture]()\n", "    public var textures = [Texture]()\n    public var every = [Joint]()\n")],
+    "Mesh.swift": [("      if active.count == result.joints.count { return }\n", "      result.every = result.joints\n      if active.count == result.joints.count { return }\n")],
     "EvolutionPose.swift": [("if mesh.usesPackRig {", "if mesh.usesPackRig || mesh.joints.sharesMotion {")],
+    # Hand-made performances belong to hand-made skeletons only.
+    "TakeStage.swift": [(f"event.duel.costumes[{k}]?.pack.usesPackRig == true ? 0", f"(event.duel.costumes[{k}]?.pack).map {{ $0.usesPackRig || PersonalMotion.expected[$0.species] != $0.joints }} == true ? 0") for k in ("own", "other")],
     "NPCTradeScene.swift": [("!mesh.usesPackRig,", "!mesh.usesPackRig, !mesh.joints.sharesMotion,")],
     "EmeraldProfile.swift": [("private(set) var mapID: Int32 = -1", "var mapID: Int32 = -1"), ("private(set) var region: Region?", "var region: Region?"), ("private var player: FieldActor?", "var player: FieldActor?")],
     "Renderer.swift": [("extension Renderer {\n  fileprivate func soften", "#if REVERIE_TEST\nextension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\n#endif\nextension Renderer {\n  fileprivate func soften"),

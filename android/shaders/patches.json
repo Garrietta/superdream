@@ -1,28 +1,40 @@
 {
- "Still.metal": [
-  {
-   "why": "Subgroup sizes differ between GPUs, so one invocation checks its whole tile.",
-   "find": "covered = simd_any(kept.read(p + uint2(0, i)) < 1.f);",
-   "use": "if (lane) return; for (uint k = 0; k < 32; ++k) covered = covered || kept.read(tile * 32u + uint2(k, i)) < 1.f;"
-  }
- ],
- "Outrage.metal": [
-  {
-   "why": "Framebuffer fetch becomes an ordinary read of the attachment.",
-   "find": "half4 old [[color(0)]]",
-   "use": "half4 old [[fetch]]"
-  }
- ],
- "StoneSurface.metal": [
-  {
-   "why": "Logical operators on vectors use the bitwise form.",
-   "find": "return r > 4.9f && y > .07f && (x*from.x+z*from.y) > .22f*r*length(from);",
-   "use": "return (r > 4.9f) & (y > .07f) & ((x*from.x+z*from.y) > .22f*r*length(from));"
-  },
-  {
-   "why": "Logical operators on vectors use the bitwise form.",
-   "find": "q.z-.0005f <= d || leftOut(",
-   "use": "(q.z-.0005f <= d) | leftOut("
-  }
- ]
+  "Still.metal": [
+    {
+      "why": "Subgroup sizes differ between GPUs, so one invocation checks its whole tile.",
+      "find": "covered = simd_any(kept.read(p + uint2(0, i)) < 1.f);",
+      "use": "if (lane) return; for (uint k = 0; k < 32; ++k) covered = covered || kept.read(tile * 32u + uint2(k, i)) < 1.f;"
+    }
+  ],
+  "Outrage.metal": [
+    {
+      "why": "Framebuffer fetch becomes an ordinary read of the attachment.",
+      "find": "half4 old [[color(0)]]",
+      "use": "half4 old [[fetch]]"
+    }
+  ],
+  "StoneSurface.metal": [
+    {
+      "why": "Logical operators on vectors use the bitwise form.",
+      "find": "return r > 4.9f && y > .07f && (x*from.x+z*from.y) > .22f*r*length(from);",
+      "use": "return (r > 4.9f) & (y > .07f) & ((x*from.x+z*from.y) > .22f*r*length(from));"
+    },
+    {
+      "why": "Logical operators on vectors use the bitwise form.",
+      "find": "q.z-.0005f <= d || leftOut(",
+      "use": "(q.z-.0005f <= d) | leftOut("
+    }
+  ],
+  "Wind.h": [
+    {
+      "why": "Indoors and in battles there are no clouds. A choice instead of an early return, which Adreno's compiler answered with no sun at all.",
+      "find": "if (air.at.w <= 0.f) return 1.f;",
+      "use": ""
+    },
+    {
+      "why": "The other half of the choice.",
+      "find": "return 1.f-air.sky.z*smoothstep(.42f,.70f,n);",
+      "use": "return air.at.w > 0.f ? 1.f-air.sky.z*smoothstep(.42f,.70f,n) : 1.f;"
+    }
+  ]
 }
