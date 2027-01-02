@@ -25,8 +25,8 @@ import simd
     profile.encounter.available = renderer.supportsRescue
   }
   /// Draws `frames` frames of a map and returns the last, as a picture, and the milliseconds the processor spent on each.
-  public func show(map: Int32, x: Float, z: Float, people: [Person] = [], props: [(name: String, x: Float, z: Float)] = [], size: (Int, Int)? = nil, frames: Int = 6) throws -> (CGImage, [Double]) {
-    if let size { view.drawableSize = CGSize(width: size.0, height: size.1) }
+  public func show(map: Int32, x: Float, z: Float, people: [Person] = [], props: [(name: String, x: Float, z: Float)] = [], size: (Int, Int)? = nil, frames: Int = 6, patience: Double = 0, outside: Bool = true) throws -> (CGImage, [Double]) {
+    ReverieOutside.open = outside; if let size { view.drawableSize = CGSize(width: size.0, height: size.1) }
     profile.mapID = map; profile.region = RegionStream.catalog[map]; profile.missing = []
     if profile.region == nil && map != Region.town { print("no region for", map) }
     var hero = FieldActor(); hero.id = 255; hero.x = x; hero.z = z; hero.face = 1; hero.phase = 1; profile.player = hero
@@ -35,21 +35,23 @@ import simd
     // Things of the field, at their own size, as the player's own models or the game's.
     let all = ReveriePeople.furnish(Dictionary(uniqueKeysWithValues: Set(props.map(\.name)).map { ($0, content.appendingPathComponent("props/" + $0)) })); HumanCatalog.staged = [:]
     for (i, p) in props.enumerated() { let id = Int32(9800 + i); HumanCatalog.staged[id] = all[p.name]; profile.poses[id] = Pose(position: SIMD2(p.x, p.z), lift: p.name.hasPrefix("fruit") ? 1 : 0, yaw: 0) }
-    defer { HumanCatalog.staged = [:] }; return try draw(frames)
+    defer { HumanCatalog.staged = [:] }
+    if patience > 0 { _ = try draw(3); RunLoop.main.run(until: Date(timeIntervalSinceNow: patience)); _ = try draw(3); RunLoop.main.run(until: Date(timeIntervalSinceNow: 2)) }
+    defer { print("drawn", Grove.last) }; return try draw(frames)
   }
   /// The start of a battle with a trainer, as the camera has reached their side.
   public func opening(size: (Int, Int), portrait: Int32, frames: Int = 6) throws -> (CGImage, [Double]) {
     view.drawableSize = CGSize(width: size.0, height: size.1); let e = profile.encounter; e.mode = 3; e.ally.species = 283; e.foe.species = 288; e.tick = 900; e.trainerOpening = true; e.entrance = 400; e.releaseFrame = 0
-    profile.mapID = 0x1000; profile.region = nil; profile.poses = [:]; ReverieRival(portrait: portrait).stage(&profile.poses); print("rival", profile.poses[8135] != nil)
-    defer { e.mode = 0; e.trainerOpening = false }; return try draw(frames)
+    profile.mapID = 0x1000; profile.region = nil; profile.poses = [:]; e.rival = ReverieRival(portrait: portrait); print("rival", e.poses[8135] != nil)
+    defer { e.mode = 0; e.trainerOpening = false; e.entrance = 0; e.rival = ReverieRival() }; return try draw(frames)
   }
   /// The first battle of the game, whose meadow and creatures come with the graphics: Mudkip on the left, Zigzagoon on the right.
   public func battle(size: (Int, Int), frames: Int = 6, throwing: Float? = nil, ball: (open: Float, kind: Float)? = nil) throws -> (CGImage, [Double]) {
     view.drawableSize = CGSize(width: size.0, height: size.1); let e = profile.encounter; e.mode = 3; e.ally.species = 283; e.foe.species = 288; e.tick = 900
     profile.mapID = 0x1000; profile.region = nil; profile.poses = [255: Pose(position: SIMD2(7.4, 17.4), graphic: 0, yaw: 2.4), 283: Pose(position: SIMD2(8.7, 16), graphic: nil, yaw: 2.2), 288: Pose(position: SIMD2(11.6, 13.7), graphic: nil, yaw: -0.9)]
-    if let throwing { profile.poses[410] = Pose(position: SIMD2(8.1, 15.2), graphic: nil, yaw: 2.2, phase: throwing) }
-    if let ball { for (i, s) in [Int32(401), 402].enumerated() { profile.poses[s] = Pose(position: SIMD2(9.4 + Float(i) * 0.9, 15.4), lift: 0.5, scale: 2.2, action: SIMD4(i == 0 ? ball.open : 0, i == 0 ? ball.kind : 0, 0, 0), yaw: 2.6) } }
-    defer { e.mode = 0 }; return try draw(frames)
+    if let throwing { HumanCatalog.extras[410] = Pose(position: SIMD2(8.1, 15.2), graphic: nil, yaw: 2.2, phase: throwing) }
+    if let ball { for (i, s) in [Int32(401), 402].enumerated() { HumanCatalog.extras[s] = Pose(position: SIMD2(9.5 + Float(i) * 0.9, 15.4), lift: 0.6, scale: 2.4, action: SIMD4(i == 0 ? ball.open : 0, i == 0 ? ball.kind : 0, 0, 0), yaw: 2.6) } }
+    defer { e.mode = 0; HumanCatalog.extras = [:] }; return try draw(frames)
   }
   private func draw(_ frames: Int) throws -> (CGImage, [Double]) {
     let limit = CACurrentMediaTime() + 420

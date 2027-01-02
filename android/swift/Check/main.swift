@@ -47,6 +47,10 @@ MainActor.assumeIsolated {
         let (image, spent) = try studio.show(map: map, x: x, z: z, people: people, size: name == "wide" ? (1714, 1294) : (936, 1480)); ReverieTest.write(image, "\(out)/world-\(name).png")
         step(name + String(format: ": processor %.1f ms a frame, ", spent.dropFirst(2).reduce(0, +) / Double(max(1, spent.count - 2))) + studio.sun()); print("light", studio.light)
       }
+      // The land outside the maps: as the original shows it, and with trees wherever they belong.
+      for (name, map, x, z, open) in [("bare", Int32(0x1100), Float(26), Float(7), false), ("forest", 0x1100, 26, 7, true), ("south", 0x1100, 20, 17, true), ("coast", 0x1300, 26, 12, true), ("ash", 0x1c00, 50, 8, true), ("sea", 0x2800, 40, 6, true), ("desert", 0x1a00, 34, 60, true)] {
+        let (image, _) = try studio.show(map: map, x: x, z: z, size: (936, 1480), patience: 9, outside: open); ReverieTest.write(image, "\(out)/outside-\(name).png"); step("outside " + name)
+      }
       let (image, _) = try studio.battle(size: (936, 1480)); ReverieTest.write(image, "\(out)/world-battle.png"); step("battle: " + studio.sun()); print("light", studio.light)
     } catch { fail("studio: \(error)") }
   }
@@ -74,9 +78,9 @@ MainActor.assumeIsolated {
       do {
         guard let studio = try ReverieTest.studio(folder + "/blank.gba", 936, 1480) else { throw CocoaError(.fileNoSuchFile) }
         let (image, _) = try studio.show(map: 0x900, x: 10, z: 9, people: [.init(1001, 36, 8.6, 9.6, 0.3), .init(1002, 58, 11.4, 9.6, -0.3), .init(1003, 64, 8.6, 11, 0.9, step: 0.05), .init(1004, 1, 11.6, 11.4, 1.1, step: 0.6)]); ReverieTest.write(image, "\(out)/people-town.png")
-        for (name, scale) in [("original", 1.0), ("large", 1.3), ("largest", 1.6)] { ReverieTest.ask(["do": "size", "scale": scale]); _ = run(0.1)
+        for (name, scale) in [("original", 1.0), ("large", 1.4), ("largest", 1.75)] { ReverieTest.ask(["do": "size", "scale": scale]); _ = run(0.1)
           let (picture, _) = try studio.show(map: 0x900, x: 10, z: 9, people: [.init(1001, 35, 8.6, 9.6, 0.3), .init(1002, 58, 11.4, 9.6, -0.3), .init(1003, 64, 5, 8.2, 0), .init(1004, 1, 11.6, 11.4, 1.1, step: 0.6)], props: [("item", 9.3, 10.4), ("lab-ball", 10, 10.6), ("boulder", 10.9, 10.6), ("fruit-7", 9.3, 11.2)]); ReverieTest.write(picture, "\(out)/size-\(name).png") }
-        ReverieTest.ask(["do": "size", "scale": 1.3]); _ = run(0.1); let (rival, _) = try studio.opening(size: (936, 1480), portrait: 53); ReverieTest.write(rival, "\(out)/people-rival.png")
+        ReverieTest.ask(["do": "size", "scale": 1.4]); _ = run(0.1); let (rival, _) = try studio.opening(size: (936, 1480), portrait: 53); ReverieTest.write(rival, "\(out)/people-rival.png")
         let (open, _) = try studio.battle(size: (936, 1480), ball: (0.8, 0)); ReverieTest.write(open, "\(out)/people-ball.png")
         let (battle, _) = try studio.battle(size: (936, 1480), throwing: 6); ReverieTest.write(battle, "\(out)/people-battle.png"); step("people drawn")
       } catch { fail("people: \(error)") }

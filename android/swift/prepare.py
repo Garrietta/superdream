@@ -75,11 +75,25 @@ EDITS |= {
     # What they ride grows with them, about the surface of the water.
     "SurfRide.swift": [("body.scale = contact.scale * amount", "body.scale = contact.scale * amount * ReverieScale.people"), ("flotation - contact.submerged * amount", "flotation - contact.submerged * amount * ReverieScale.people"),
                        ("(flotation + (marill ? -0.072 : -0.085) - 0.027 * motion) * seat", "(flotation + (marill ? -0.072 : -0.085) * ReverieScale.people - 0.027 * motion) * seat"), ("trainer.lift += contact.seatAdjustment * seat\n", "trainer.lift += contact.seatAdjustment * seat * ReverieScale.people\n")],
+    # Plants past the upper and lower edge of a map show where no other map lies, and more of them can be planted.
+    "Grove.swift": [("        if !clipZ.contains(p.z) || out(", "        if ReverieOutside.hides(p.x, p.z, clipZ, casting: casting) || out("),
+                    ("  // The first route's painted patches cut across some tile edges.", """  /// The trees of this map, without its bushes.
+  var stand: [(id: Int, at: V4)] { trees.indices.filter { trees[$0].kind < 5 }.map { ($0, trees[$0].at) } }
+  /// Only trees, each like one of another map's at a new place.
+  init?(_ source: Grove, more spots: [(tree: Int, at: V4)], _ device: MTLDevice) {
+    (plants, buffer, table, field, rect, size) = (source.plants, source.buffer, source.table, source.field, source.rect, source.size)
+    (ground, gone, leafy, stones, soil) = ([], [], [], [], false); (cells, patches, crowns) = ([], [], [])
+    trees = spots.map { let t = source.trees[$0.tree]; return Tree(kind: t.kind, palette: t.palette, at: $0.at, give: t.give) }
+    let old = source.rooted.contents().assumingMemoryBound(to: V4.self); var rows = [V4](), byKind = [[UInt16]](repeating: [], count: source.plants.kinds.count), area = Bounds()
+    for (n, s) in spots.enumerated() { let p = s.at; byKind[trees[n].kind].append(UInt16(n)); area.add(p.x, p.z, p.y, p.y + 5.2 * p.w, 3.4 * abs(p.w)); rows.append(p); for k in 1..<9 { rows.append(old[9 * s.tree + k]) } }
+    (extent, treesByKind) = (area, byKind); guard let made = device.makeBuffer(bytes: rows + [.zero], length: 16 * (rows.count + 1)) else { return nil }; rooted = made
+  }
+  // The first route's painted patches cut across some tile edges.""")],
     # The other trainer stands at their mark as a battle opens, and trainers of every class have a figure for battles.
-    "Encounter.swift": [("  private(set) var trainerOpening = false\n", "  var trainerOpening = false\n  private var rival = ReverieRival()\n"),
+    "Encounter.swift": [("  private(set) var trainerOpening = false\n", "  var trainerOpening = false\n  var rival = ReverieRival()\n"),
                         ("      trainerOpening = trainer && playerOpening\n", "      trainerOpening = trainer && playerOpening\n      rival = trainerOpening && duel.lesson == nil ? ReverieRival(portrait: intro.opponent.portrait) : ReverieRival()\n"),
                         ("    wallyIntro?.prepare(self)\n", "    wallyIntro?.prepare(self)\n    rival.hear(text, thrown: (foeThrow ?? 0) >= 0)\n"),
-                        ("    finish?.stage(&result, ally: allySlot)\n", "    finish?.stage(&result, ally: allySlot)\n    if finish == nil { rival.stage(&result) }\n")],
+                        ("    finish?.stage(&result, ally: allySlot)\n", "    finish?.stage(&result, ally: allySlot)\n    if finish == nil { rival.stage(&result) }; for (id, pose) in HumanCatalog.extras { result[id] = pose }\n")],
     "MoveCameraFinish.swift": [("import Foundation\n", "import Foundation\nimport ReverieCast\n"), ("  private static func loadPortraits(", "  static func looks(_ portrait: Int32) -> [Int32] { portraits[portrait] ?? [] }\n  private static func loadPortraits("),
                                ("    return candidates.filter { _, ids in\n      ids.allSatisfy { id in\n", "    return candidates.merging(ReverieRival.portraits) { _, all in all }.filter { _, ids in\n      ids.allSatisfy { id in\n        if ReveriePeople.stands(Int(id)) { return true }\n")],
     "MoveCamera.swift": [("    roll = lens.values.z\n    size = lens.values.w\n", "    roll = lens.values.z\n    size = lens.values.w\n    ReverieCamera.steady(self, poses, aspect: aspect, &center, &theta, &slope, &roll, &size)\n")],
@@ -103,6 +117,9 @@ EDITS |= {
     "HumanCatalog.swift": [("import Foundation\n", "import Foundation\nimport ReverieCast\n"), ("GenerationValue(loadAvailable)", "GenerationValue { ReveriePeople.dress(loadAvailable($0)) }")],
     "PropCatalog.swift": [("import Foundation\n", "import Foundation\nimport ReverieCast\n"), ("GenerationValue(loadPacks)", "GenerationValue { ReveriePeople.furnish(loadPacks($0)) }")],
     "Renderer.swift": [("static let shadowSize = 3200", "static let shadowSize = 2048"), ("extension Renderer {\n  fileprivate func soften", "extension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\nextension Renderer {\n  fileprivate func soften"),
+                       ("      for part in fieldParts {\n        let mesh = part.vertices\n", "      ReverieOutside.survey(fieldParts, town: regions.townOffset)\n      for part in fieldParts {\n        let mesh = part.vertices\n"),
+                       ("          let height = Float(part.map.height)\n          grove.draw(enc, ", "          let height = Float(part.map.height)\n          ReverieOutside.turn(part.map.id); defer { ReverieOutside.turn(nil) }\n          for grove in [grove, ReverieOutside.wood(part, grove, gpu.queue.device)].compactMap({ $0 }) { grove.draw(enc, "),
+                       ("casting: casting, clipZ: offset.y - 0.5...offset.y + height + 0.2)\n", "casting: casting, clipZ: offset.y - 0.5...offset.y + height + 0.2) }\n"),
                        # The light check leaves out one thing after the other.
                        # The player's own figure also stands in battles, where the game takes one from the pack of creatures. So do balls and the bag.
                        ("      if !stage || poses[8135] != nil || poses[8136] != nil, let profile {", "      var things = [Int32: URL](); for id in [400, 401, 402, 403, FlightArrival.shell] + HumanCatalog.staged.keys where poses[id] != nil { things[id] = HumanCatalog.thing(id, &poses) }\n      if poses[410] != nil { things[410] = HumanCatalog.thrower }\n      if !stage || !things.isEmpty || poses[8135] != nil || poses[8136] != nil, let profile {"),

@@ -11,7 +11,7 @@ extension HumanCatalog {
     return ReveriePeople.thrower(girl: girl)
   }
   /// Props that a test puts on stage. Empty in the app.
-  nonisolated(unsafe) static var staged = [Int32: URL]()
+  nonisolated(unsafe) static var staged = [Int32: URL](), extras = [Int32: Pose]()
   /// The player's own model for one of the balls of a battle, or for the bag they came in. Ball 401 knows its kind while it
   /// is thrown to catch. A model made for that kind keeps its own paint. Otherwise the game paints the plain one.
   static func thing(_ id: Int32, _ poses: inout [Int32: Pose]) -> URL? {

@@ -298,7 +298,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private var smooth: Boolean get() = settings.getBoolean("smooth", false); set(v) { settings.edit().putBoolean("smooth", v).apply() }
     private var calm: Boolean get() = settings.getBoolean("calm", true); set(v) { settings.edit().putBoolean("calm", v).apply() }
     /** How large people are in the field, against the game's own size. */
-    private val sizes = listOf("as in the original" to 1.0, "larger" to 1.3, "very large" to 1.6)
+    private val sizes = listOf("as in the original" to 1.0, "larger" to 1.4, "very large" to 1.75)
     private var size: Int get() = settings.getInt("size", 1).coerceIn(sizes.indices); set(v) { settings.edit().putInt("size", v).apply() }
     private fun stature() { ask("size") { put("scale", sizes[size].second) }; home.size(sizes[size].first) }
     private fun camera() { ask("camera") { put("calm", calm) }; home.camera(calm) }

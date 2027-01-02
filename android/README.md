@@ -56,6 +56,8 @@ Home → **Use your own character and item models** takes `.pmx` (MikuMikuDance)
 
 **People outdoors** on the home screen sets how large people are in the field. The original draws them at 0.84 of their height. What they bump into keeps its size. In battles the other trainer now stands at their mark while they speak (`swift/Game/Rival.swift`), where the original camera looks at an empty place.
 
+The original also leaves out the trees that its maps hold above and below their edges, which a tall screen shows as a wide strip of bare hills. `swift/Game/Outside.swift` draws them wherever no other map lies, and fills gaps with more of the nearest kind. Sea, sand and rock stay as they are.
+
 ## Build
 
 `.github/workflows/android.yml` has the exact commands and versions. In short:
