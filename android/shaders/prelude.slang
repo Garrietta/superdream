@@ -86,7 +86,13 @@ TEX2(float) TEX2(half) TEX2A(float) TEX2A(half) TEX3(float) TEX3(half)
 float shadowTest(Texture2D<float> t,float2 p,float z){ uint w,h;t.GetDimensions(w,h); float2 size=float2(w,h),at=p*size-.5f,c=floor(at),f=at-c;
   float4 g=t.Gather(NEAREST,(c+1.f)/size); z=saturate(z); float4 r=float4(g.x>=z?1.f:0.f,g.y>=z?1.f:0.f,g.z>=z?1.f:0.f,g.w>=z?1.f:0.f);
   return lerp(lerp(r.w,r.z,f.x),lerp(r.x,r.y,f.x),f.y); }
-struct dep2_float { Texture2D<float> t; float4 gather(SamplerState s,float2 p){return t.Gather(s,p);}
+// The same with a soft edge two texels wide each way.
+float shadowTent(Texture2D<float> t,float2 p,float z){ uint w,h;t.GetDimensions(w,h); float2 size=float2(w,h),at=p*size-.5f,c=floor(at),f=at-c; z=saturate(z);
+  float4 wx=float4(1.f-f.x,2.f-f.x,1.f+f.x,f.x),wy=float4(1.f-f.y,2.f-f.y,1.f+f.y,f.y); float2 a=c/size,b=(c+2.f)/size; float s=0;
+  #define PART(P,X,Y) { float4 g=t.Gather(NEAREST,P); s+=Y.y*((g.x>=z?X.x:0.f)+(g.y>=z?X.y:0.f))+Y.x*((g.z>=z?X.y:0.f)+(g.w>=z?X.x:0.f)); }
+  PART(a,wx.xy,wy.xy) PART(float2(b.x,a.y),wx.zw,wy.xy) PART(float2(a.x,b.y),wx.xy,wy.zw) PART(b,wx.zw,wy.zw)
+  return s*(1.f/16.f); }
+struct dep2_float { Texture2D<float> t; float tent(float2 p,float z){return shadowTent(t,p,z);} float quick_compare(SamplerComparisonState s,float2 p,float z){return t.SampleCmpLevelZero(s,p,z);} float4 gather(SamplerState s,float2 p){return t.Gather(s,p);}
   float sample(SamplerState s,float2 p){return t.SampleLevel(s,p,0);} float sample(SamplerState s,float2 p,level l){return t.SampleLevel(s,p,l.v);}
   float sample_compare(SamplerComparisonState s,float2 p,float z){return COMPARE(s,p,z);}
   float sample_compare(SamplerComparisonState s,float2 p,float z,level l){return COMPARE(s,p,z);}

@@ -22,7 +22,7 @@ attribute precision lowp mediump highp flat smooth discard associatedtype typeal
 spirv_asm packoffset register dynamic some functype differentiable target cbuffer tbuffer technique Buffer Texture2D
 Sampler Ptr Optional Array Atomic Input Output""".split()}
 for k in ("init",): KEYWORDS[k] = k + "_k"
-METHODS = {"sample", "read", "write", "gather", "sample_compare", "get_width", "get_height", "get_num_mip_levels", "get_array_size", "get_depth"}
+METHODS = {"sample", "read", "write", "gather", "sample_compare", "quick_compare", "tent", "get_width", "get_height", "get_num_mip_levels", "get_array_size", "get_depth"}
 SCALARS = {"float": (4, 4), "half": (2, 2), "int": (4, 4), "uint": (4, 4), "short": (2, 2), "ushort": (2, 2), "char": (1, 1), "uchar": (1, 1), "bool": (1, 1)}
 SLANG_SCALAR = dict(float="float", half="half", int="int", uint="uint", short="int16_t", ushort="uint16_t", char="int8_t", uchar="uint8_t", bool="bool")
 VEC = re.compile(r"^(packed_)?(float|half|int|uint|short|ushort|char|uchar|bool)([234])$")
@@ -229,7 +229,7 @@ class Unit:
             if kind in ("function", "template"):
                 body = t[i:e]
                 for m in range(len(body) - 2):
-                    if body[m] == "sample_compare" and body[m + 1] == "(": s.compare.add(body[m + 2])
+                    if body[m] in ("sample_compare", "quick_compare") and body[m + 1] == "(": s.compare.add(body[m + 2])
         for kind, i, j, e in s.items(a, b):
             if kind == "function" or kind == "template":
                 q = s.header(t[(j or i):e])

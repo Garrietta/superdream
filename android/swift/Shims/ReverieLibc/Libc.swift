@@ -55,6 +55,8 @@ public enum ReverieLight {
 public enum ReveriePicture {
   /// Pixels drawn for the 3D picture before it is enlarged to the window. A phone's cover screen has 2.5 million, an unfolded one 4.5.
   nonisolated(unsafe) public static var limit = 3.0e6
+  /// 2 while the picture comes at half speed, because a steady 30 a second looks smoother than 35 to 50 at uneven times.
+  nonisolated(unsafe) public static var stride = 1.0
   public static func share(_ width: Int, _ height: Int) -> Double { min(1, (limit / Double(max(1, width * height))).squareRoot()) }
 }
 

@@ -66,7 +66,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         super.onCreate(state)
         window.setDecorFitsSystemWindows(false)
         screen = SurfaceView(this).apply { holder.addCallback(this@MainActivity); isFocusable = true; isFocusableInTouchMode = true }
-        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share, { smooth = !smooth; pace() }, ::openModels, ::checkLight)
+        home = HomeView(this, ::pick, { ask("download") }, { ask("cancel") }, ::play, ::share, { smooth = !smooth; pace() }, { calm = !calm; camera() }, ::openModels, ::checkLight)
         models = ModelsView(this, ::model, ::pickModels, { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 3) }, ::askLink, ::closeModels).apply { visibility = View.GONE }
         setContentView(FrameLayout(this).apply { addView(screen, MATCH_PARENT, MATCH_PARENT); addView(home, MATCH_PARENT, MATCH_PARENT); addView(models, MATCH_PARENT, MATCH_PARENT) })
         screen.setOnTouchListener { _, e -> touch(e); true }
@@ -83,7 +83,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private fun begin(assets: File, certificates: File, support: File) {
         val bad = Game.start(support.path, assets.path, cacheDir.path, certificates.path, Files.log(this).path, BuildConfig.VERSION_NAME)
         if (bad != null) { home.fail("This phone’s graphics can’t run Reverie. $bad"); return }
-        started = true; Game.active(visible); pace(); power.addThermalStatusListener(mainExecutor, heat); val h = screen.holder; if (h.surface.isValid) surfaceChanged(h, 0, screen.width, screen.height); edges(); ask("status"); if (older) home.note("The graphics of this version crashed on this phone, so the ones from before are in use. Please share the log.")
+        started = true; Game.active(visible); pace(); camera(); power.addThermalStatusListener(mainExecutor, heat); val h = screen.holder; if (h.surface.isValid) surfaceChanged(h, 0, screen.width, screen.height); edges(); ask("status"); if (older) home.note("The graphics of this version crashed on this phone, so the ones from before are in use. Please share the log.")
     }
 
     // The loop
@@ -234,6 +234,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private fun rate(s: Surface) { if (!s.isValid) return; val top = display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 60f; s.setFrameRate(if (smooth) top else 60f, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }
     private val settings by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
     private var smooth: Boolean get() = settings.getBoolean("smooth", false); set(v) { settings.edit().putBoolean("smooth", v).apply() }
+    private var calm: Boolean get() = settings.getBoolean("calm", true); set(v) { settings.edit().putBoolean("calm", v).apply() }
+    private fun camera() { ask("camera") { put("calm", calm) }; home.camera(calm) }
     private fun pace() { ask("pace") { put("fps", if (smooth) 120 else 60); put("full", smooth) }; home.pace(smooth); if (screen.holder.surface.isValid) rate(screen.holder.surface) }
     private val power by lazy { getSystemService(PowerManager::class.java) }
     private val heat = PowerManager.OnThermalStatusChangedListener { warm(it) }

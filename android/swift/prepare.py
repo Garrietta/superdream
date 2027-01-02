@@ -59,7 +59,7 @@ private final class ModelTransfer: NSObject,""")],
 }
 AHEAD = ("var ahead = radvisory(ra_offset: 0, ra_count: Int32(clamping: bytes))\n    _ = fcntl(fd, F_RDADVISE, &ahead)", "_ = posix_fadvise(fd, 0, off_t(bytes), POSIX_FADV_WILLNEED)\n")
 EDITS |= {
-    "RenderCanvas.swift": [("let density = wanted, tiled = self.tiled", "let density = min(wanted, ReveriePicture.share(width, height)), tiled = self.tiled"), ("private static let floor = 0.7", "private static let floor = 0.55")],
+    "RenderCanvas.swift": [("let mean = span / 60, work = busy / 60", "let mean = span / 60 / ReveriePicture.stride, work = busy / 60 / ReveriePicture.stride"), ("wanted < 1, !hot", "wanted < (ReveriePicture.stride > 1 ? 0.75 : 1), !hot"), ("let density = wanted, tiled = self.tiled", "let density = min(wanted, ReveriePicture.share(width, height)), tiled = self.tiled"), ("private static let floor = 0.7", "private static let floor = 0.55")],
     "Region.swift": [AHEAD], "PackCache.swift": [AHEAD],
     "BerryBlenderHUD.swift": [(" as CTFont\n", ".ctFont\n")],
     "App.swift": [("#if targetEnvironment(macCatalyst)\n        MacKeys.merge(&game.pad)\n      #endif", "ReveriePad.merge(&game.pad)")],
@@ -68,6 +68,8 @@ EDITS |= {
 }
 # What the scene test sets by hand and looks at (android/swift/Game/Studio.swift).
 EDITS |= {
+    # A calmer battle camera on a tall screen (android/swift/Game/Camera.swift).
+    "MoveCamera.swift": [("    roll = lens.values.z\n    size = lens.values.w\n", "    roll = lens.values.z\n    size = lens.values.w\n    ReverieCamera.steady(self, poses, aspect: aspect, &center, &theta, &slope, &roll, &size)\n")],
     "Session.swift": [("import enum PlatformKit.QuickResume\n", "")],
     # Linux keeps an attribute's name in a space of its own.
     "QuickResume.swift": [('"com.superdream.battery"', '"user.superdream.battery"')],
@@ -84,7 +86,7 @@ EDITS |= {
     "TakeStage.swift": [(f"event.duel.costumes[{k}]?.pack.usesPackRig == true ? 0", f"(event.duel.costumes[{k}]?.pack).map {{ $0.usesPackRig || PersonalMotion.expected[$0.species] != $0.joints }} == true ? 0") for k in ("own", "other")],
     "NPCTradeScene.swift": [("!mesh.usesPackRig,", "!mesh.usesPackRig, !mesh.joints.sharesMotion,")],
     "EmeraldProfile.swift": [("private(set) var mapID: Int32 = -1", "var mapID: Int32 = -1"), ("private(set) var region: Region?", "var region: Region?"), ("private var player: FieldActor?", "var player: FieldActor?")],
-    "Renderer.swift": [("extension Renderer {\n  fileprivate func soften", "extension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\nextension Renderer {\n  fileprivate func soften"),
+    "Renderer.swift": [("static let shadowSize = 3200", "static let shadowSize = 2048"), ("extension Renderer {\n  fileprivate func soften", "extension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\nextension Renderer {\n  fileprivate func soften"),
                        # The light check leaves out one thing after the other.
                        ("    guard !ash, court == nil, !transform.active,", "    guard ReverieLight.mode != 1, !ash, court == nil, !transform.active,"),
                        ("    if cast == .moving, let stillMap, let stillCopy, let stillAlways {\n", "    Renderer.latest = self; let sunlight = frame.common.light; if !casting { frame.common.light.columns.3.z -= ReverieLight.distance }; defer { frame.common.light = sunlight }\n    if cast == .moving, let stillMap, let stillCopy, let stillAlways {\n"),

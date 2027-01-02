@@ -44,5 +44,21 @@
       "use": "paint.sample(surfaced, cry)",
       "adreno": true
     }
+  ],
+  "Meadow.metal": [
+    {
+      "why": "The same soft edge from four fetches instead of thirty-six, as the shader now compares the texels itself.",
+      "adreno": true,
+      "find": "float texel=1.f/depth.get_width();\n    float2 span=.5f*float2(length(float3(light[0].x,light[1].x,light[2].x)),\n                           length(float3(light[0].y,light[1].y,light[2].y)));\n    float2 o=clamp(span*.017f,texel,2.f*texel);\n    float s=4.f*depth.sample_compare(cmp,st,z);\n    s+=2.f*(depth.sample_compare(cmp,st+float2(o.x,0),z)+depth.sample_compare(cmp,st-float2(o.x,0),z)\n           +depth.sample_compare(cmp,st+float2(0,o.y),z)+depth.sample_compare(cmp,st-float2(0,o.y),z));\n    s+=depth.sample_compare(cmp,st+o,z)+depth.sample_compare(cmp,st-o,z)\n      +depth.sample_compare(cmp,st+float2(o.x,-o.y),z)+depth.sample_compare(cmp,st+float2(-o.x,o.y),z);\n    return s*(1.f/16.f);",
+      "use": "return depth.tent(st,z);"
+    }
+  ],
+  "Grove.metal": [
+    {
+      "why": "The built-in comparison is right in the small shaders of the plants, and much cheaper.",
+      "adreno": true,
+      "find": "return .2f*(map.sample_compare(cmp,st,z)+map.sample_compare(cmp,st+o,z)+map.sample_compare(cmp,st-o,z)\n               +map.sample_compare(cmp,st+r,z)+map.sample_compare(cmp,st-r,z));",
+      "use": "return .2f*(map.quick_compare(cmp,st,z)+map.quick_compare(cmp,st+o,z)+map.quick_compare(cmp,st-o,z)\n               +map.quick_compare(cmp,st+r,z)+map.quick_compare(cmp,st-r,z));"
+    }
   ]
 }

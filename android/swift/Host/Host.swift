@@ -21,6 +21,14 @@ import RvGPU
   private struct Spent { var game = 0.0, busy = 0.0, window = 0.0, interface = 0.0, pictures = 0 }
   /// Frames a second at most. Twice as many are smoother, and warm the phone.
   private var pace = 60.0, ran = -1.0
+  // Steady pictures. If one in four comes late for three seconds, every second one is left out. Now and then full speed gets another try.
+  private var late60 = 0, seen = 0, heavy = 0, turned = 0.0, patience = 20.0
+  private func keepTime(_ gap: Double, _ step: Double, _ now: Double) {
+    guard game != nil, gap < 0.25 else { (late60, seen) = (0, 0); return }; seen += 1; if gap > step * 1.4 { late60 += 1 }; if seen < 60 { return }
+    let bad = late60 > 15; (late60, seen) = (0, 0)
+    if ReveriePicture.stride == 1 { heavy = bad ? heavy + 1 : 0; if !bad, now - turned > 30 { patience = 20 }; if heavy < 3, !(bad && now - turned < 4) { return }; if now - turned < 12 { patience = min(160, patience * 2) }; ReveriePicture.stride = 2; (heavy, turned) = (0, now); NSLog("Pictures at half speed, steadily") }
+    else if now - turned > patience { ReveriePicture.stride = 1; (heavy, turned) = (0, now); NSLog("Trying full speed again") }
+  }
 
   /// The screen for the player's own models, while it is open.
   private var models: ReverieModels?, asked = 0.0
@@ -91,7 +99,7 @@ import RvGPU
     window.hinge = f.insetBy(dx: f.width < 16 ? (f.width - 16) / 2 : 0, dy: f.height < 16 ? (f.height - 16) / 2 : 0)
   }
   func frame(_ now: Double, _ next: Double, _ rate: Double) -> Bool {
-    if rate > pace * 1.25, now - ran < 1 / pace - 0.5 / rate { return false }; ran = now; let rate = min(rate, pace); if let models, now - asked > 0.15 { asked = now; if let n = models.news() { tell("models", n) } }
+    let step = max(1 / rate, 1 / pace) * ReveriePicture.stride; if now - ran < step - 0.5 / rate { return false }; keepTime(now - ran, step, now); ran = now; let rate = 1 / step; if let models, now - asked > 0.15 { asked = now; if let n = models.news() { tell("models", n) } }
     CADisplayLink.screenRate = rate; let begun = CACurrentMediaTime(), work = processorTime(); RunLoop.main.run(until: Date.distantPast)
     window.tick(now, next: now + 1 / rate); check(now); let told = CACurrentMediaTime(), worked = processorTime(); spent.game += told - begun; spent.busy += worked - work; ticks += 1; defer { measure(now, CACurrentMediaTime() - begun) }
     guard let surface, let compositor, compositor.needed(window.layer), let raw = rvSurfaceNext(surface) else { return false }; let open = CACurrentMediaTime(); spent.window += open - told
@@ -149,6 +157,7 @@ import RvGPU
     case "light": checking = Check()
     case "models": model(q)
     case "pace": pace = q["fps"] as? Double ?? Double(q["fps"] as? Int ?? 60); ReveriePicture.limit = q["full"] as? Bool == true ? 1e9 : 3.0e6
+    case "camera": ReverieCamera.calm = q["calm"] as? Bool ?? true
     case "heat": ProcessInfo.reportedThermalState = .init(rawValue: min(3, q["level"] as? Int ?? 0)) ?? .nominal; ProcessInfo.reportedPowerSaving = q["saving"] as? Bool ?? false
     case "choose": if let a = alert, let i = q["index"] as? Int, a.actions.indices.contains(i) { alert = nil; a.choose(i) }
     default: break
