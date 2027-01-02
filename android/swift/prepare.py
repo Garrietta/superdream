@@ -71,9 +71,15 @@ EDITS |= {
     "Session.swift": [("import enum PlatformKit.QuickResume\n", "")],
     # Linux keeps an attribute's name in a space of its own.
     "QuickResume.swift": [('"com.superdream.battery"', '"user.superdream.battery"')],
-    "EmeraldPersonal.swift": [("guard data.count == 1 << 24, digest(data) == TerrainCartridge.revision else {", "#if REVERIE_TEST\n    let known = ReverieShelf.standIn != nil\n#else\n    let known = digest(data) == TerrainCartridge.revision\n#endif\n    guard data.count == 1 << 24, known else {")],
+    "EmeraldPersonal.swift": [("guard data.count == 1 << 24, digest(data) == TerrainCartridge.revision else {", "#if REVERIE_TEST\n    let known = ReverieShelf.standIn != nil\n#else\n    let known = digest(data) == TerrainCartridge.revision\n#endif\n    guard data.count == 1 << 24, known else {"),
+        # Models whose bones were given roles (android/swift/Game/Roles.swift) move too. Work saved before that is made again.
+        ("      motion: { rig, parts in\n        PersonalMotion.supports", "      motion: { rig, parts in\n        ReverieRoles.marked(rig) || PersonalMotion.supports"), ('let version = "personal-5"', 'let version = "personal-5-roles-1"')],
+    "PersonalGLB.swift": [("if !compatible, motion != nil { model.mesh.joints.removeAll() }", 'if !compatible, motion != nil { ReverieRoles.fit(&model, national: entry["national"] as? Int ?? 0) }')],
+    "EvolutionPose.swift": [("if mesh.usesPackRig {", "if mesh.usesPackRig || mesh.joints.sharesMotion {")],
+    "NPCTradeScene.swift": [("!mesh.usesPackRig,", "!mesh.usesPackRig, !mesh.joints.sharesMotion,")],
     "EmeraldProfile.swift": [("private(set) var mapID: Int32 = -1", "var mapID: Int32 = -1"), ("private(set) var region: Region?", "var region: Region?"), ("private var player: FieldActor?", "var player: FieldActor?")],
     "Renderer.swift": [("extension Renderer {\n  fileprivate func soften", "#if REVERIE_TEST\nextension Renderer { var studioSun: MTLTexture? { town?.shadow.texture }; var studioStill: MTLTexture? { stillMap } }\n#endif\nextension Renderer {\n  fileprivate func soften"),
+                       ("            if costume?.pack.usesPackRig == true {\n", "            if costume?.pack.usesPackRig == true || joints.sharesMotion {\n"),
                        ("  private var town: TownAssets?\n", "  private var town: TownAssets?; var studioLight = matrix_identity_float4x4\n"),
                        ("    let c = (casting ? frame.common.light : frame.common.clip).transpose\n", "    if casting { studioLight = frame.common.light }; let c = (casting ? frame.common.light : frame.common.clip).transpose\n")],
 }

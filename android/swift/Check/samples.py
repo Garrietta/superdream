@@ -28,7 +28,7 @@ def box(color, size):
     return np.array(p, "<f4"), np.array(n, "<f4"), np.array(c, "<f4"), np.array(t, "<u4")
 
 
-def glb(name, parts, draco=None, picture=None):
+def glb(name, parts, draco=None, picture=None, bones=None):
     p, n, c, t = parts; views, body = [], bytearray()
     def view(b):
         while len(body) % 4: body.append(0)
@@ -45,6 +45,13 @@ def glb(name, parts, draco=None, picture=None):
         mime, image = picture; at.append({"componentType": 5126, "count": len(p), "type": "VEC2", "bufferView": view(np.tile(np.array([[0, 1], [1, 1], [1, 0], [0, 0]], "<f4"), (len(p) // 4, 1)).tobytes())}); prim["attributes"]["TEXCOORD_0"] = len(at) - 1; prim["attributes"].pop("COLOR_0", None)
         doc["images"] = [{"bufferView": view(image), "mimeType": mime}]; doc["textures"] = [{"source": 0} if mime != "image/webp" else {"extensions": {"EXT_texture_webp": {"source": 0}}}]; doc["materials"] = [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}]
         if mime == "image/webp": doc["extensionsUsed"] = doc["extensionsRequired"] = ["EXT_texture_webp"]
+    if bones:   # (name, parent, place) for each, and the bone of each corner
+        rows, owner = bones; n = len(p); weights = np.zeros((n, 4), "<f4"); weights[:, 0] = 1; ids = np.zeros((n, 4), "<u2"); ids[:, 0] = owner
+        back = np.stack([np.eye(4) for _ in rows]).astype("<f4"); back[:, 3, :3] = [[-x for x in q] for _, _, q in rows]
+        for a in ({"componentType": 5123, "count": n, "type": "VEC4", "bufferView": view(ids.tobytes())}, {"componentType": 5126, "count": n, "type": "VEC4", "bufferView": view(weights.tobytes())}, {"componentType": 5126, "count": len(rows), "type": "MAT4", "bufferView": view(back.tobytes())}): at.append(a)
+        prim["attributes"] |= {"JOINTS_0": len(at) - 3, "WEIGHTS_0": len(at) - 2}; doc["skins"] = [{"joints": list(range(1, len(rows) + 1)), "inverseBindMatrices": len(at) - 1}]; doc["nodes"][0]["skin"] = 0
+        for i, (name_, parent, q) in enumerate(rows): doc["nodes"].append({"name": name_, "translation": [float(a - b) for a, b in zip(q, rows[parent][2] if parent >= 0 else (0, 0, 0))], **({"children": [k + 1 for k, r in enumerate(rows) if r[1] == i]} if any(r[1] == i for r in rows) else {})})
+        doc["scenes"][0]["nodes"] += [i + 1 for i, r in enumerate(rows) if r[1] < 0]
     while len(body) % 4: body.append(0)
     doc["buffers"][0]["byteLength"] = len(body); j = json.dumps(doc).encode(); j += b" " * (-len(j) % 4)
     data = struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(body), 0x004E4942) + bytes(body)
@@ -52,6 +59,17 @@ def glb(name, parts, draco=None, picture=None):
 
 
 glb("027.glb", box((0.9, 0.7, 0.3), (0.3, 0.5, 0.25))); glb("27-shiny.glb", box((0.5, 0.9, 0.4), (0.3, 0.5, 0.25))); glb("mystery.glb", box((0.5, 0.5, 0.9), (0.4, 0.3, 0.4)))
+# A figure of boxes with arms held out, and with bones named as modelling tools do.
+bones = [("001 Waist", -1, (0, .5, 0)), ("002 Spine1", 0, (0, .6, 0)), ("003 Head", 1, (0, 1.05, 0)), ("004 Hips", 0, (0, .5, 0))]; limbs = [((0, .75, 0), (.18, .22, .12), 1), ((0, 1.2, 0), (.17, .15, .15), 2)]
+for side, s in (("L", 1), ("R", -1)):
+    k = len(bones); bones += [(f"01{k} {side}Arm", 1, (s * .2, .9, 0)), (f"01{k} {side}ForeArm", k, (s * .45, .9, 0)), (f"01{k} {side}Hand", k + 1, (s * .7, .9, 0)), (f"02{k} {side}Thigh", 3, (s * .1, .5, 0)), (f"02{k} {side}Leg", k + 3, (s * .1, .28, 0)), (f"02{k} {side}Foot", k + 4, (s * .1, .06, 0))]
+    limbs += [((s * .32, .9, 0), (.12, .05, .05), k), ((s * .57, .9, 0), (.12, .05, .05), k + 1), ((s * .76, .9, 0), (.06, .06, .06), k + 2), ((s * .1, .39, 0), (.07, .11, .07), k + 3), ((s * .1, .17, 0), (.06, .11, .06), k + 4), ((s * .1, .04, .04), (.07, .04, .12), k + 5)]
+pieces, owner, count = [[], [], [], []], [], 0
+for at_, size, bone in limbs:
+    p, n, c, t = box((0.4, 0.6, 0.9) if bone > 3 else (0.9, 0.5, 0.4), size); p = p + np.array(at_, "<f4") - np.array([0, size[1], 0], "<f4"); owner += [bone] * len(p)
+    for l, a in zip(pieces, (p, n, c, t + count)): l.append(a)
+    count += len(p)
+glb("094.glb", tuple(np.concatenate(a).astype(k) for a, k in zip(pieces, ("<f4", "<f4", "<f4", "<u4"))), bones=(bones, owner))
 try:
     import io
     from PIL import Image, ImageDraw

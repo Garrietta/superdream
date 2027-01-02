@@ -149,7 +149,7 @@
     },
     "android/app/src/main/java/io/github/garrietta/reverie/ModelsView.kt": {
       "license": "MIT",
-      "sha256": "14f6ff1c3405316b74981034c915eab16a6cf4b76e980c94e6e54519f3d69afd",
+      "sha256": "1b123e56522810c6b8bcbf3b235409369883bca725d89043e8a007b574a92e56",
       "source": "android/app/src/main/java/io/github/garrietta/reverie/ModelsView.kt"
     },
     "android/app/src/main/res/drawable/icon_hills.xml": {
@@ -474,12 +474,12 @@
     },
     "android/swift/Check/main.swift": {
       "license": "MIT",
-      "sha256": "11a5d0a9f6acb25e3126c46e8f0deaec772f9158edae4f14f48927c73d4a58b9",
+      "sha256": "1c19bd175d972a0350396ce585d93e858e2cd2c7092e9fdf984f4e6870a52720",
       "source": "android/swift/Check/main.swift"
     },
     "android/swift/Check/samples.py": {
       "license": "MIT",
-      "sha256": "06f32391f1535491833cb61cd141ac769e6915f6beccf51d6e1f60cd79085d76",
+      "sha256": "74f2cb0883bed360ef72e7a77a96f65c625d09d9b67fd9b0cb7c1a7ec1049cc9",
       "source": "android/swift/Check/samples.py"
     },
     "android/swift/Console/Android.swift": {
@@ -489,7 +489,7 @@
     },
     "android/swift/Console/Models.swift": {
       "license": "MIT",
-      "sha256": "29ec726657095f4a105890156d32534281743cb74700712e23517fe1ed0841fa",
+      "sha256": "56bd94c69fad035d16d4050a7f997fb9752a719f3d5a46d50538535bf9888738",
       "source": "android/swift/Console/Models.swift"
     },
     "android/swift/Game/CartridgeText.swift": {
@@ -501,6 +501,11 @@
       "license": "MIT",
       "sha256": "86fe123615bb5ae98499f6e9a5db4131545e46759430f62f68f5eaef135ee503",
       "source": "android/swift/Game/Pad.swift"
+    },
+    "android/swift/Game/Roles.swift": {
+      "license": "MIT",
+      "sha256": "2f0b83b7449869edf7ebd39c5ef65ab0389c489b8b12ab5ad28f059a347ce843",
+      "source": "android/swift/Game/Roles.swift"
     },
     "android/swift/Game/Studio.swift": {
       "license": "MIT",
@@ -674,7 +679,7 @@
     },
     "android/swift/prepare.py": {
       "license": "MIT",
-      "sha256": "a051276ffd1f9fcb09f08ac0bb5c3b689a81b4ef10c26940f83154365bc25a5f",
+      "sha256": "1290d3c788a84005267df1bab3435310f34407959e4ad0fd46d148d1b07d6fba",
       "source": "android/swift/prepare.py"
     },
     "android/swift/preview.py": {

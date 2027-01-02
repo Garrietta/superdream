@@ -86,7 +86,7 @@ import UIKit
           rows.append(["id": c.path, "name": t.map { "\($0.name) \($0.detail)" } ?? "No match", "note": c.path, "on": on, "can": slot != nil && c.supportedSize, "warn": c.conflict]) }
       } else if s.stage == .motion || s.stage == .archive {
         for c in s.job?.choices ?? [] { let t = s.titles[c.slot], r = s.results[c.slot], bad = s.failures[c.slot]; l.combine(c.slot); l.combine(r?.source); l.combine(bad); l.combine(s.included.contains(c.slot))
-          rows.append(["id": c.slot, "name": t.map { "\($0.name) \($0.detail)" } ?? c.slot, "note": bad ?? r.map { $0.report.status == .staticPose ? "Stands still. It has no matching skeleton." : $0.report.note } ?? "Waiting", "on": s.included.contains(c.slot), "can": r != nil && r?.report.status != .unsupported, "warn": bad != nil,
+          rows.append(["id": c.slot, "name": t.map { "\($0.name) \($0.detail)" } ?? c.slot, "note": bad ?? r.map { $0.report.status == .staticPose ? "Stands still." : $0.report.note.hasPrefix("The battle rig") ? "Moves in battle." : $0.report.note } ?? "Waiting", "on": s.included.contains(c.slot), "can": r != nil && r?.report.status != .unsupported, "warn": bad != nil,
             "face": r.map { $0.folder.appendingPathComponent("face.png").path } ?? ""]) }
       }
       l.combine("\(s.stage)"); let list = l.finalize(); if list != toldList { toldList = list; out["rows"] = rows }

@@ -80,7 +80,7 @@ class ModelsView(c: Context, private val act: (String, JSONObject.() -> Unit) ->
         text.text = when {
             working -> busy + (e.optString("detail").takeIf { it.isNotEmpty() && stage != "source" }?.let { ": $it" } ?: "") + (if (stage == "motion") "\nKeep Reverie open and on screen. If it stops, you can go on from here later." else "")
             stage == "matches" -> "$chosen of $count files chosen." + (if (e.optInt("unmatched") > 0) " ${e.optInt("unmatched")} have a name the app can’t match." else "") + (if (e.optInt("conflicts") > 0) " ${e.optInt("conflicts")} compete for the same place. Tap the one you want." else "")
-            stage == "motion" || stage == "archive" -> "$chosen ready to install." + (if (e.optInt("failed") > 0) " ${e.optInt("failed")} didn’t work." else "") + " Models without a matching skeleton stand still."
+            stage == "motion" || stage == "archive" -> "$chosen ready to install." + (if (e.optInt("failed") > 0) " ${e.optInt("failed")} didn’t work." else "") + " Most move with the game’s general animations. A few stand still."
             stage == "installed" -> "Your models are installed. You’ll see them the next time you play."
             stage == "closed" -> ""
             else -> "The free graphics come with stand-in creatures. Here you can put your own 3D models in their place. Name each file by its number in the National Pokédex or by its name: 258.glb, mudkip.glb, 258-shiny.glb. Use models you made or may use. They stay on this phone. People can’t be replaced yet."
