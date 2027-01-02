@@ -16,15 +16,25 @@ public struct Thing {
     let k = min(room.y / size.y, 1.35 * max(room.x, room.z) / max(size.x, size.z)), from = (a + b) / 2, to = (lo + hi) / 2
     // Things on the ground stay on it, and things on a branch keep hanging from it.
     let rise = abs(hi.y) < 0.02 ? hi.y - size.y * k / 2 : lo.y + size.y * k / 2
-    figure.each { ($0 - from) * k + V3(to.x, rise, to.z) }; figure.smooth(); lids = figure.parts.map { _ in false }; note = "Fitted to the size of the game’s own"; miss(f)
+    figure.each { ($0 - from) * k + V3(to.x, rise, to.z) }; figure.smooth(); face(); lids = figure.parts.map { _ in false }; note = "Fitted to the size of the game’s own"; miss(f)
   }
 
   /// A ball about its middle, with the button to the front, in two halves.
   public init(ball f: Figure, radius: Float) throws {
     figure = f; let (a, b) = try Self.bounds(f), size = b - a, wide = [size.x, size.y, size.z].sorted()
     guard wide[0] > 0 else { throw Trouble("This model is flat.") }; guard wide[2] < wide[0] * 1.5 else { throw Trouble("This doesn’t look like a closed ball. Its sides are \(Int((wide[2] / wide[0] * 100).rounded())) % as long as it is thick.") }
-    let middle = (a + b) / 2, r = wide[1] / 2; figure.each { ($0 - middle) / r }; figure.smooth()
+    let middle = (a + b) / 2, r = wide[1] / 2; figure.each { ($0 - middle) / r }; figure.smooth(); face()
     let m = Self.upright(figure); figure.turn(m); split(); figure.each { $0 * radius }; note = "Opens at the middle"; miss(f)
+  }
+  /// Some files name the corners of their faces the other way round, which turns the whole surface inwards. Light would then
+  /// fall on the wrong side. A thing whose surface mostly looks at its own middle is turned about.
+  private mutating func face() {
+    guard let (a, b) = try? Self.bounds(figure) else { return }; let middle = (a + b) / 2; var sum: Float = 0, all: Float = 0
+    for p in figure.parts { for i in stride(from: 0, to: p.triangles.count - 2, by: 3) {
+      let c = (0..<3).map { p.corners[Int(p.triangles[i + $0])] }, area = simd_length(simd_cross(c[1].p - c[0].p, c[2].p - c[0].p)), m = (c[0].p + c[1].p + c[2].p) / 3 - middle, d = simd_length(m); if d < 1e-5 { continue }
+      sum += area * simd_dot(m / d, (c[0].n + c[1].n + c[2].n) / 3); all += area
+    } }
+    guard sum < -0.15 * all else { return }; for k in figure.parts.indices { for i in figure.parts[k].corners.indices { figure.parts[k].corners[i].n = -figure.parts[k].corners[i].n } }
   }
   private mutating func miss(_ f: Figure) { if f.missing > 0 { note += f.textures.isEmpty ? ". Its pictures weren’t found, so it has no colours" : ". Some of its pictures weren’t found" } }
 

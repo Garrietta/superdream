@@ -499,7 +499,7 @@
     },
     "android/swift/Cast/Thing.swift": {
       "license": "MIT",
-      "sha256": "a2cae5e649da565073329659a0b3665421ad3eb5a8b4b9f38852748d6c4306e1",
+      "sha256": "91afa5c87bbac43c03e9d9b75d22d52be44c9ec0d8a4a99bda633d5a53318a17",
       "source": "android/swift/Cast/Thing.swift"
     },
     "android/swift/Cast/Things.swift": {
@@ -524,7 +524,7 @@
     },
     "android/swift/Check/main.swift": {
       "license": "MIT",
-      "sha256": "4c3a45163811b29b8c99757d395d3a50bfcc5b2ee4f6cf061b1e7706c171d514",
+      "sha256": "274b6a8acf79eb276892f384daa517d3899f22791e912079028d2b5231114e25",
       "source": "android/swift/Check/main.swift"
     },
     "android/swift/Check/people.py": {
