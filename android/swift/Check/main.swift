@@ -47,6 +47,7 @@ MainActor.assumeIsolated {
         let (image, spent) = try studio.show(map: map, x: x, z: z, people: people, size: name == "wide" ? (1714, 1294) : (936, 1480)); ReverieTest.write(image, "\(out)/world-\(name).png")
         step(name + String(format: ": processor %.1f ms a frame, ", spent.dropFirst(2).reduce(0, +) / Double(max(1, spent.count - 2))) + studio.sun()); print("light", studio.light)
       }
+      let (image, _) = try studio.battle(size: (936, 1480)); ReverieTest.write(image, "\(out)/world-battle.png"); step("battle: " + studio.sun()); print("light", studio.light)
     } catch { fail("studio: \(error)") }
   }
   // The player's own models: invented boxes, named like the real thing, go through matching, conversion and installing.

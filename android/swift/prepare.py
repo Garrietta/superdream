@@ -91,8 +91,8 @@ EDITS |= {
                        ("    var air = airy ? wind?.air ?? Wind.Air() : Wind.Air()\n", "    var air = airy && ReverieLight.mode != 2 ? wind?.air ?? Wind.Air() : Wind.Air()\n"),
                        ("    let daylight =\n", "    let daylight = ReverieLight.mode != 5 &&\n"),
                        ("            if costume?.pack.usesPackRig == true {\n", "            if costume?.pack.usesPackRig == true || joints.sharesMotion {\n"),
-                       ("  private var town: TownAssets?\n", "  private var town: TownAssets?; var studioLight = matrix_identity_float4x4\n"),
-                       ("    let c = (casting ? frame.common.light : frame.common.clip).transpose\n", "    if casting { studioLight = frame.common.light }; let c = (casting ? frame.common.light : frame.common.clip).transpose\n")],
+                       ("  private var town: TownAssets?\n", "  private var town: TownAssets?; var studioLight = matrix_identity_float4x4, studioHero = V4.zero\n"),
+                       ("    let c = (casting ? frame.common.light : frame.common.clip).transpose\n", "    if casting { studioLight = frame.common.light; studioHero = frame.common.player }; let c = (casting ? frame.common.light : frame.common.clip).transpose\n")],
 }
 TYPE = re.compile(r"\b(?:class|extension|struct|enum|actor)\s+([A-Z][\w.]*)")
 

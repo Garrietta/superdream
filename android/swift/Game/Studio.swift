@@ -31,6 +31,15 @@ import simd
     var hero = FieldActor(); hero.id = 255; hero.x = x; hero.z = z; hero.face = 1; hero.phase = 1; profile.player = hero
     profile.follow.position = SIMD2(x, z); profile.poses = [255: Pose(position: SIMD2(x, z), graphic: 0, yaw: 0.6)]
     for p in people { profile.poses[p.id] = Pose(position: p.at, graphic: p.graphic, yaw: p.yaw) }
+    return try draw(frames)
+  }
+  /// The first battle of the game, whose meadow and creatures come with the graphics: Mudkip on the left, Zigzagoon on the right.
+  public func battle(size: (Int, Int), frames: Int = 6) throws -> (CGImage, [Double]) {
+    view.drawableSize = CGSize(width: size.0, height: size.1); let e = profile.encounter; e.mode = 3; e.ally.species = 283; e.foe.species = 288; e.tick = 900
+    profile.mapID = 0x1000; profile.region = nil; profile.poses = [255: Pose(position: SIMD2(7.4, 17.4), graphic: 0, yaw: 2.4), 283: Pose(position: SIMD2(8.7, 16), graphic: nil, yaw: 2.2), 288: Pose(position: SIMD2(11.6, 13.7), graphic: nil, yaw: -0.9)]
+    defer { e.mode = 0 }; return try draw(frames)
+  }
+  private func draw(_ frames: Int) throws -> (CGImage, [Double]) {
     let limit = CACurrentMediaTime() + 420
     while !renderer.ready(game) { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)); if CACurrentMediaTime() > limit { throw Failure.pipelines } }
     var spent = [Double]()
@@ -44,7 +53,7 @@ import simd
     for i in stride(from: 0, to: px.count, by: 4) { px.swapAt(i, i + 2); px[i + 3] = 255 }
     return (CGImage(width: t.width, height: t.height, pixels: px), spent)
   }
-  public func sun() -> String { "sun map " + ReverieSun.describe(renderer.studioSun) }
+  public func sun() -> String { "sun " + ReverieSun.report() }
   public var light: simd_float4x4 { renderer.studioLight }
   private func processor() -> Double { var t = timespec(); clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return Double(t.tv_sec) + Double(t.tv_nsec) / 1e9 }
 }

@@ -25,26 +25,24 @@
       "use": "(q.z-.0005f <= d) | leftOut("
     }
   ],
-  "Wind.h": [
+  "Field.metal": [
     {
-      "why": "One way out of each function, or Adreno's compiler gives wrong light: indoors, in battles and in blocks of pixels on roofs.",
-      "find": "if (any(offset < 0.f) || any(offset >= 32.f)) return windNoise(p,k);",
-      "use": "float result; if (any(offset < 0.f) || any(offset >= 32.f)) result = windNoise(p,k); else {"
+      "why": "Eyes lie outside the picture's edges and repeat. Adreno's compiler joins this choice between two samplers into one lookup that does not repeat, and the eyes turn black. So one sampler, and the repeat worked out here.",
+      "find": "creature ? paint.sample(wrapped, uv) : paint.sample(surfaced, uv);",
+      "use": "creature ? paint.sample(surfaced, fract(uv), gradient2d(dfdx(uv), dfdy(uv))) : paint.sample(surfaced, uv);",
+      "adreno": true
     },
     {
-      "why": "The other way, ending in the same place.",
-      "find": "return mix(mix(v.x,v.y,u.x),mix(v.z,v.w,u.x),u.y);",
-      "use": "result = mix(mix(v.x,v.y,u.x),mix(v.z,v.w,u.x),u.y); } return result;"
+      "why": "A mouth never leaves its picture, so it can share that sampler.",
+      "find": "sample = paint.sample(wrapped, closed);",
+      "use": "sample = paint.sample(surfaced, closed);",
+      "adreno": true
     },
     {
-      "why": "Indoors and in battles there are no clouds. A choice instead of an early return.",
-      "find": "if (air.at.w <= 0.f) return 1.f;",
-      "use": ""
-    },
-    {
-      "why": "The other half of the choice.",
-      "find": "return 1.f-air.sky.z*smoothstep(.42f,.70f,n);",
-      "use": "return air.at.w > 0.f ? 1.f-air.sky.z*smoothstep(.42f,.70f,n) : 1.f;"
+      "why": "The open mouth likewise.",
+      "find": "paint.sample(wrapped, cry)",
+      "use": "paint.sample(surfaced, cry)",
+      "adreno": true
     }
   ]
 }

@@ -57,4 +57,10 @@ The log that the app can share has a line for every ten seconds of play: frames,
 
 `shaders/patches.json` and the `EDITS` table in `swift/prepare.py` list the places where Android needs different code. Each must match the original exactly, so a changed original stops the build instead of going wrong quietly.
 
-An Adreno 840 showed wrong light where a small shader function returned early, so some functions are patched to have one way out. Compiling the shaders with their functions kept apart (`-O0`) made the driver's own compiler crash.
+On an Adreno 840 rooms and battles had no sunlight, roofs were blotchy and some eyes were black, while a software driver drew all of it right. `shaders/build.py` therefore changes three things in every shader. Whether they cure it still has to be confirmed on a phone:
+
+- Shadow tests are worked out in the shader (`shadowTest` in `prelude.slang`) instead of with the built-in comparison. Chrome does the same on Qualcomm chips.
+- Each picture is bound together with its sampler. The black eyes repeat their picture, and have exactly the colors they would get if the driver used the clamping sampler of the same shader instead.
+- Clamp, min and max on vectors are done one component at a time, also like Chrome.
+
+`RV_PLAIN=1` builds the shaders without these. The app carries that set too and uses it if the driver crashes on the other. Compiling the shaders with their functions kept apart (`-O0`) made the driver's own compiler crash, so don't.

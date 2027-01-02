@@ -76,10 +76,20 @@ float4 tap(Texture3D<float4> t,SamplerState s,float3 p){ __stage_switch { case f
   E##4 read(uint3 p){return E##4(t.Load(int4(int3(p),0)));} \
   uint get_width(){uint w,h,d;t.GetDimensions(w,h,d);return w;} uint get_height(){uint w,h,d;t.GetDimensions(w,h,d);return h;} uint get_depth(){uint w,h,d;t.GetDimensions(w,h,d);return d;} };
 TEX2(float) TEX2(half) TEX2A(float) TEX2A(half) TEX3(float) TEX3(half)
+// A filtered shadow test, less or equal. Qualcomm's drivers get the built-in one wrong in places, and Chrome replaces it
+// for them in the same way: fetch the four texels around the point, compare them here and blend the answers.
+#ifdef PLAIN
+#define COMPARE(S,P,Z) t.SampleCmpLevelZero(S,P,Z)
+#else
+#define COMPARE(S,P,Z) shadowTest(t,P,Z)
+#endif
+float shadowTest(Texture2D<float> t,float2 p,float z){ uint w,h;t.GetDimensions(w,h); float2 size=float2(w,h),at=p*size-.5f,c=floor(at),f=at-c;
+  float4 g=t.Gather(NEAREST,(c+1.f)/size); z=saturate(z); float4 r=float4(g.x>=z?1.f:0.f,g.y>=z?1.f:0.f,g.z>=z?1.f:0.f,g.w>=z?1.f:0.f);
+  return lerp(lerp(r.w,r.z,f.x),lerp(r.x,r.y,f.x),f.y); }
 struct dep2_float { Texture2D<float> t; float4 gather(SamplerState s,float2 p){return t.Gather(s,p);}
   float sample(SamplerState s,float2 p){return t.SampleLevel(s,p,0);} float sample(SamplerState s,float2 p,level l){return t.SampleLevel(s,p,l.v);}
-  float sample_compare(SamplerComparisonState s,float2 p,float z){return t.SampleCmpLevelZero(s,p,z);}
-  float sample_compare(SamplerComparisonState s,float2 p,float z,level l){return t.SampleCmpLevelZero(s,p,z);}
+  float sample_compare(SamplerComparisonState s,float2 p,float z){return COMPARE(s,p,z);}
+  float sample_compare(SamplerComparisonState s,float2 p,float z,level l){return COMPARE(s,p,z);}
   float read(uint2 p){return t.Load(int3(int2(p),0));}
   uint get_width(uint l=0){uint w,h;t.GetDimensions(w,h);return w;} uint get_height(uint l=0){uint w,h;t.GetDimensions(w,h);return h;} }
 struct rwtex2_float { RWTexture2D<float4> t; void write(float4 v,uint2 p){t[p]=v;} uint get_width(){uint w,h;t.GetDimensions(w,h);return w;} uint get_height(){uint w,h;t.GetDimensions(w,h);return h;} }

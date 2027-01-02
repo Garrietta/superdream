@@ -5,6 +5,9 @@ from concurrent.futures import ProcessPoolExecutor
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 import msl2slang as M
 
+# Without what Adreno needs, in the older package format: what the app falls back to if a driver crashes on the rest.
+PLAIN = bool(os.environ.get("RV_PLAIN"))
+
 RES = {"tex2": "Texture2D<float4>", "tex2a": "Texture2DArray<float4>", "tex3": "Texture3D<float4>", "dep2": "Texture2D<float>", "rwtex2": "RWTexture2D<float4>",
        "rwtex2a": "RWTexture2DArray<float4>", "rwtex3": "RWTexture3D<float4>", "rotex2a": "Texture2DArray<float4>", "rotex2": "Texture2D<float4>", "rodep2": "Texture2D<float>"}
 
@@ -102,6 +105,7 @@ def closure(ios, metal, files, out):
 PATCHES = json.load(open(os.path.join(here, "patches.json")))
 def patched(metal, text):
     for p in PATCHES.get(os.path.basename(metal or ""), []):
+        if PLAIN and p.get("adreno"): continue
         a, b = (re.sub(r"\s+", r"", x) for x in (p["find"], ""))
         pat = r"\s*".join(re.escape(c) for c in a)
         text, n = re.subn(pat, lambda m: p["use"], text)
@@ -206,17 +210,67 @@ def wrapper(unit, e, groups):
 
 
 FLAGS = "-target spirv -profile spirv_1_5 -fvk-use-entrypoint-name -matrix-layout-row-major -O2 -ignore-capabilities -warnings-disable 30081,15205,30856,41012,41016".split()
+def mend(spv, stage):
+    """Rewrites a finished module in two ways that Adreno drivers need. Every picture is bound together with its sampler,
+    as with separate ones the driver mixes them up (a creature's eyes, which repeat, came out clamped and so black). And
+    vector clamp, min and max are done one component at a time, like in Chrome (crbug 407109052).
+    Returns the joined bindings as [binding, Metal slot, sampler] and the Metal slots still bound alone."""
+    run = lambda *a, **k: subprocess.run(a, capture_output=True, text=True, **k)
+    lines = run("spirv-dis", "--raw-id", "--no-color", spv).stdout.split("\n"); text = "\n".join(lines)
+    bound = int(re.search(r"; Bound: (\d+)", text)[1])
+    def new():
+        nonlocal bound; bound += 1; return f"%{bound - 1}"
+    deco = lambda what: {m[1]: int(m[2]) for m in re.finditer(rf"OpDecorate (%\d+) {what} (\d+)", text)}
+    group, place = deco("DescriptorSet"), deco("Binding"); base = 32 if stage == "fragment" else 0
+    loads = {m[1]: m[2] for m in re.finditer(r"(%\d+) = OpLoad %\d+ (%\d+)", text) if m[2] in group}
+    vectors = {m[1]: (m[2], int(m[3])) for m in re.finditer(r"(%\d+) = OpTypeVector (%\d+) (\d)", text)}
+    joined, out = {}, []
+    for l in lines:
+        m = re.match(r"\s*(%\d+) = OpSampledImage (%\d+) (%\d+) (%\d+)", l)
+        if m:
+            key = (loads[m[3]], loads[m[4]], m[2]); v = joined.setdefault(key, (new(), 64 + base + len(joined)))[0]
+            out.append(f"{m[1]} = OpLoad {m[2]} {v}"); continue
+        m = re.match(r"\s*(%\d+) = OpExtInst (%\d+) (%\d+) ([FN](?:Clamp|Min|Max)) (.*)", l)
+        if m and m[2] in vectors:
+            one, n = vectors[m[2]]; parts = []
+            for i in range(n):
+                args = []
+                for a in m[5].split(): args.append(new()); out.append(f"{args[-1]} = OpCompositeExtract {one} {a} {i}")
+                parts.append(new()); out.append(f"{parts[-1]} = OpExtInst {one} {m[3]} {m[4]} " + " ".join(args))
+            out.append(f"{m[1]} = OpCompositeConstruct {m[2]} " + " ".join(parts)); continue
+        out.append(l)
+    # Drop the loads nobody reads any more, then the variables nobody loads.
+    body = "\n".join(out); idle = {r for r in loads if len(re.findall(rf"{r}\b", body)) == 1}
+    out = [l for l in out if not ((m := re.match(r"\s*(%\d+) = OpLoad", l)) and m[1] in idle)]; body = "\n".join(out)
+    gone = {v for v in group if not re.search(rf"= Op(?:Load|AccessChain|ImageTexelPointer) %\d+ {v}\b", body)}
+    assert not any(group[v] == 1 for v in group if v not in gone), spv
+    fresh = []
+    for (_, _, kind), (v, _) in joined.items(): q = new(); fresh += [f"{q} = OpTypePointer UniformConstant {kind}", f"{v} = OpVariable {q} UniformConstant"]
+    marks = [x for v, b in joined.values() for x in (f"OpDecorate {v} Binding {b}", f"OpDecorate {v} DescriptorSet 0")]
+    final, typed = [], False
+    last = next(i for i, l in enumerate(out) if " = OpType" in l) - 1   # Where the decorations end
+    for i, l in enumerate(out):
+        w = l.split()
+        if w[:1] == ["OpEntryPoint"]: l = " ".join([x for x in w if x not in gone] + [v for v, _ in joined.values()])
+        elif w and (w[0] in ("OpName", "OpDecorate") and w[1] in gone or len(w) > 2 and w[2] == "OpVariable" and w[0] in gone): l = ""
+        if not typed and " = OpFunction " in l: final += fresh; typed = True
+        final.append(l)
+        if i == last: final += marks
+    r = run("spirv-as", "--target-env", "vulkan1.3", "--preserve-numeric-ids", "-", "-o", spv, input="\n".join(l for l in final if not l.startswith("; Bound")))
+    if r.returncode: raise RuntimeError(r.stderr)
+    return [[b, place[i] - base, place[s]] for (i, s, _), (_, b) in joined.items()], sorted(place[v] - base for v in group if v not in gone)
+
 def compile_one(job):
     src, name, stage, out = job
     import slangc
     spv = os.path.join(out, name + ".spv")
     ok, diag = slangc.compile([src] + FLAGS + ["-entry", "e_" + name, "-stage", stage], spv)
     if ok:
+        if not PLAIN: json.dump(mend(spv, stage), open(spv + ".json", "w"))
         r = subprocess.run(["spirv-val", "--target-env", "vulkan1.3", "--scalar-block-layout", spv], capture_output=True, text=True)
         if r.returncode: return name, "invalid", r.stdout + r.stderr
     return name, "ok" if ok else "error", diag
-def groups_from_swift(ios):
-    return {}
+NEAREST = M.Unit.add_sampler(None, M.lex("sampler near(filter::nearest)"))[1]   # What the shadow test gathers with
 def main(ios, out, only=None):
     ios, out = os.path.abspath(ios), os.path.abspath(out)
     os.makedirs(out, exist_ok=True)
@@ -228,7 +282,7 @@ def main(ios, out, only=None):
             text = re.search(rf'let {name}[^=]*= """\n(.*?)\n\s*"""', code, re.S)
             if not text: sys.exit(f"{f}: no source for {name}")
             p = os.path.join(out, name + ".metal"); open(p, "w").write(text[1] + "\n"); files.append(p)
-    prelude = open(os.path.join(here, "prelude.slang")).read()
+    prelude = open(os.path.join(here, "prelude.slang")).read(); M.Unit.used.setdefault(NEAREST, 0)
     index, jobs, layouts, fails = {}, [], {}, {}
     for f in files:
         if only and not re.search(only, os.path.basename(f)): continue
@@ -240,8 +294,8 @@ def main(ios, out, only=None):
                 code, meta = wrapper(unit, e, GROUP); wraps.append(code); meta["file"] = os.path.basename(f); index[e["name"]] = meta
             src = os.path.join(out, os.path.basename(f)[:-6] + ".slang")
             samplers = "\n".join(f"[[vk::binding({i}, 1)]] {'SamplerComparisonState' if json.loads(k)['compare_func'] else 'SamplerState'} smp{i};" for k, i in M.Unit.used.items())
-            body = body.replace("@", "")
-            open(src, "w").write("\n".join([prelude, "struct Args { uint64_t a[32]; property uint3 grid { get { return uint3(uint(a[30]), uint(a[30] >> 32), uint(a[31])); } } }\n[[vk::push_constant]] Args pc;", samplers, body] + wraps))
+            body = body.replace("@", ""); samplers += f"\n#define NEAREST smp{M.Unit.used[NEAREST]}\n"
+            open(src, "w").write("\n".join(["#define PLAIN" if PLAIN else "", samplers, prelude, "struct Args { uint64_t a[32]; property uint3 grid { get { return uint3(uint(a[30]), uint(a[30] >> 32), uint(a[31])); } } }\n[[vk::push_constant]] Args pc;", body] + wraps))
             jobs += [(src, e["name"], index[e["name"]]["stage"], out) for e in entries]; layouts.update({(os.path.basename(f), k): v for k, v in lay.items()})
         except Exception as x:
             import traceback
@@ -267,21 +321,24 @@ def package(index, out, path):
     import struct
     u8 = lambda v: struct.pack("<B", v); u32 = lambda v: struct.pack("<I", v); text = lambda t: u8(len(t)) + t.encode()
     kinds = ["tex2", "tex2a", "tex3", "dep2", "rwtex2", "rwtex2a", "rwtex3", "rotex2a", "rotex2", "rodep2", "fetch"]
-    blob = b"RVSH" + u32(1) + u32(len(M.Unit.used)) + u32(len(index))
+    blob = b"RVSH" + u32(1 if PLAIN else 2) + u32(len(M.Unit.used)) + u32(len(index))
     flag = lambda o, k, v: int(o.get(k) == v)
     for key, _ in sorted(M.Unit.used.items(), key=lambda x: x[1]):
         o = json.loads(key); mag = o["mag_filter"] or o["filter"]; mn = o["min_filter"] or o["filter"]
         edge = ["clamp_to_edge", "repeat", "clamp_to_zero", "mirrored_repeat"].index(o["address"])
-        comp = [None, "less_equal", "less", "greater", "greater_equal"].index(o["compare_func"])
+        comp = [None, "less_equal"].index(o["compare_func"])   # The shadow test in the prelude knows no other
         mip = ["none", "nearest", "linear"].index(o["mip_filter"])
         assert o["coord"] == "normalized"
         blob += bytes([int(mag == "linear"), int(mn == "linear"), mip, edge, comp, int(float(o["max_anisotropy"]))])
     for name, e in sorted(index.items()):
         spv = os.path.join(out, name + ".spv"); io, spec = reflect(spv); code = open(spv, "rb").read()
+        pairs, alone = ([], None) if PLAIN else json.load(open(spv + ".json"))
         link = io["Output" if e["stage"] == "vertex" else "Input"]
         blob += text(name) + u8(["vertex", "fragment", "compute"].index(e["stage"])) + bytes(e["group"])
         blob += u8(len(e["buffers"])) + b"".join(bytes([a, b // 8]) for a, b in e["buffers"])
-        blob += u8(len(e["textures"])) + b"".join(bytes([a, kinds.index(k)]) for a, k in e["textures"])
+        kind = dict(e["textures"]); own = [(a, k) for a, k in e["textures"] if alone is None or k == "fetch" or a in alone]
+        blob += u8(len(own)) + b"".join(bytes([a, kinds.index(k)]) for a, k in own)
+        if not PLAIN: blob += u8(len(pairs)) + b"".join(bytes([b, a, kinds.index(kind[a]), s]) for b, a, s in pairs)
         blob += u8(len(spec)) + b"".join(bytes(x) for x in spec)
         blob += u8(len(link)) + b"".join(text(n) + u8(l) for n, l in link)
         blob += u32(len(code)) + code

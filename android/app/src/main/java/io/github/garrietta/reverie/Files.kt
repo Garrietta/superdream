@@ -33,8 +33,27 @@ object Files {
         val to = File(c.noBackupFilesDir, "assets"); val done = File(to, ".version"); val now = "${BuildConfig.VERSION_CODE}"
         if (done.exists() && done.readText() == now) return to
         to.deleteRecursively(); for (d in listOf("fonts", "Hardware", "licenses")) copy(c, d, File(to, d))
-        file(c, "shaders.bin", File(to, "shaders.bin")); done.writeText(now); return to
+        file(c, "shaders.bin", File(to, "shaders.bin")); runCatching { file(c, "shaders-plain.bin", File(to, "shaders-plain.bin")) }; done.writeText(now); return to
     }
+    // Shaders that ran well on this phone. If the graphics driver crashes while it prepares those of a new version, the next
+    // start uses the old ones, or the plain ones that come with every version. The graphics layer reads both formats.
+    private fun good(c: Context) = File(c.filesDir, "shaders-good.bin")
+    private fun state(c: Context) = c.getSharedPreferences("shaders", Context.MODE_PRIVATE)
+    /** Chooses the shaders for this start. True if they are the old ones. */
+    fun choose(c: Context, assets: File): Boolean {
+        val use = File(assets, "shaders-use.bin"); val s = state(c); val now = BuildConfig.VERSION_CODE
+        if (s.getInt("worked", 0) != now && s.getInt("bad", 0) != now) {
+            val since = c.packageManager.getPackageInfo(c.packageName, 0).lastUpdateTime
+            val crashed = c.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(c.packageName, 0, 5).any { e -> e.reason == ApplicationExitInfo.REASON_CRASH_NATIVE && e.timestamp > since &&
+                e.traceInputStream?.use { it.readBytes().toString(Charsets.ISO_8859_1) }?.let { t -> "PipelineCreate" in t && ("vkCreateGraphicsPipelines" in t || "vkCreateComputePipelines" in t) } == true }
+            if (crashed) s.edit().putInt("bad", now).commit()
+        }
+        val from = good(c).takeIf { it.exists() } ?: File(assets, "shaders-plain.bin")
+        val old = s.getInt("bad", 0) == now && from.exists(); if (old) from.copyTo(use, true) else use.delete(); return old
+    }
+    /** After a minute of play the shaders in use have proven themselves. */
+    fun worked(c: Context) { val s = state(c); val now = BuildConfig.VERSION_CODE; if (s.getInt("bad", 0) == now || s.getInt("worked", 0) == now) return; val t = File(good(c).path + ".new"); File(unpack(c), "shaders.bin").copyTo(t, true); if (t.renameTo(good(c))) s.edit().putInt("worked", now).apply() }
+
     private fun copy(c: Context, from: String, to: File) {
         val names = c.assets.list(from) ?: return
         if (names.isEmpty()) file(c, from, to) else { to.mkdirs(); for (n in names) copy(c, "$from/$n", File(to, n)) }

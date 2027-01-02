@@ -32,6 +32,7 @@ jobs:
         run: |
           set -eu
           python3 -B android/shaders/build.py ios "$RUNNER_TEMP/shaders"
+          RV_PLAIN=1 python3 -B android/shaders/build.py ios "$RUNNER_TEMP/plain"
           python3 -B android/shaders/verify_layout.py ios "$RUNNER_TEMP/shaders"
       - name: Test on a software driver
         run: |
@@ -40,7 +41,7 @@ jobs:
             -DMGBA="$PWD/.local/mgba-0.10.5" -DLIBS="$RUNNER_TEMP/libs" -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           cmake --build "$RUNNER_TEMP/host" --target pipelines arena core_check compression_check
           "$RUNNER_TEMP/host/compression_check"
-          "$RUNNER_TEMP/host/pipelines" "$RUNNER_TEMP/shaders/shaders.bin"
+          for s in shaders plain; do "$RUNNER_TEMP/host/pipelines" "$RUNNER_TEMP/$s/shaders.bin"; done
       - name: Build for arm64 phones
         run: |
           set -eu
@@ -208,13 +209,14 @@ jobs:
         id: assets
         with:
           path: /tmp/assets
-          key: assets-${{ hashFiles('android/shaders/**', 'android/fonts/**', 'android/assets.py', 'android/NOTICES.md', 'ios/**/*.metal', 'ios/**/*.h', 'ios/Packages/Emerald/Sources/HallStage.swift') }}
+          key: app-assets-${{ hashFiles('android/shaders/**', 'android/fonts/**', 'android/assets.py', 'android/NOTICES.md', 'ios/**/*.metal', 'ios/**/*.h', 'ios/Packages/Emerald/Sources/HallStage.swift') }}
       - name: Build the app's files
         if: steps.assets.outputs.cache-hit != 'true'
         run: |
           set -eu
           pip install -q slangpy==0.43.1 pillow pillow-heif==1.9.0 numpy
           python3 -B android/shaders/build.py ios /tmp/shaders | tail -3
+          RV_PLAIN=1 python3 -B android/shaders/build.py ios /tmp/plain | tail -1; cp /tmp/plain/shaders.bin /tmp/shaders/shaders-plain.bin
           python3 -B android/assets.py ios /tmp/shaders/shaders.bin /tmp/assets /tmp/libs
       - name: Build the native half
         run: |

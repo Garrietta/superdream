@@ -52,7 +52,9 @@ struct Shader {
   int stage;
   uint8_t group[3];
   std::vector<std::pair<uint8_t, uint8_t>> buffers;   // Metal slot, place among the push constants
-  std::vector<std::pair<uint8_t, Kind>> textures;
+  std::vector<std::pair<uint8_t, Kind>> textures;     // Bound alone
+  struct Pair { uint8_t binding, slot; Kind kind; uint8_t sampler; };
+  std::vector<Pair> pairs;                            // Bound together with a sampler
   std::vector<std::pair<uint8_t, uint8_t>> constants; // id, type
   std::unordered_map<std::string, uint32_t> link;     // Stage interface
   const uint32_t *code; size_t words;
@@ -76,7 +78,8 @@ struct RvDevice {
   std::string cachePath;
   std::vector<uint8_t> blob;
   std::unordered_map<std::string, Shader> shaders;
-  VkDescriptorSetLayout samplerLayout = VK_NULL_HANDLE;
+  std::vector<VkSampler> made;
+  VkDescriptorSetLayout samplerLayout = VK_NULL_HANDLE;   // Only for packages of version 1, which keep samplers apart
   VkDescriptorSet samplers = VK_NULL_HANDLE;
   PFN_vkCmdPushDescriptorSetKHR push = nullptr;
   bool lazy = false, astc = false, depthMin = false;
@@ -244,9 +247,9 @@ static bool loadShaders(RvDevice *d) {
   auto text = [&] { size_t n = u8(); std::string s((const char *)p, n); p += n; return s; };
   if (d->blob.size() < 16 || memcmp(p, "RVSH", 4)) { lastError = "Shader package is damaged"; return false; }
   p += 4;
-  if (u32() != 1) { lastError = "Shader package version"; return false; }
+  uint32_t version = u32(); if (version != 1 && version != 2) { lastError = "Shader package version"; return false; }
   uint32_t samplers = u32(), count = u32();
-  std::vector<VkSampler> made; std::vector<VkDescriptorSetLayoutBinding> binds;
+  auto &made = d->made; std::vector<VkDescriptorSetLayoutBinding> binds;
   for (uint32_t i = 0; i < samplers; i++) {
     uint8_t mag = u8(), min = u8(), mip = u8(), edge = u8(), cmp = u8(), aniso = u8();
     static const VkSamplerAddressMode modes[] = {VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_SAMPLER_ADDRESS_MODE_REPEAT, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER, VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT};
@@ -262,6 +265,7 @@ static bool loadShaders(RvDevice *d) {
     VkSampler v; if (!check(vkCreateSampler(d->device, &s, nullptr, &v), "Sampler")) return false;
     made.push_back(v);
   }
+  if (version == 1) {
   for (uint32_t i = 0; i < samplers; i++) binds.push_back({i, VK_DESCRIPTOR_TYPE_SAMPLER, 1, VK_SHADER_STAGE_ALL, &made[i]});
   VkDescriptorSetLayoutCreateInfo l{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO}; l.bindingCount = samplers; l.pBindings = binds.data();
   if (!check(vkCreateDescriptorSetLayout(d->device, &l, nullptr, &d->samplerLayout), "Sampler layout")) return false;
@@ -270,11 +274,13 @@ static bool loadShaders(RvDevice *d) {
   VkDescriptorPool dp; if (!check(vkCreateDescriptorPool(d->device, &pool, nullptr, &dp), "Sampler pool")) return false;
   VkDescriptorSetAllocateInfo a{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO}; a.descriptorPool = dp; a.descriptorSetCount = 1; a.pSetLayouts = &d->samplerLayout;
   if (!check(vkAllocateDescriptorSets(d->device, &a, &d->samplers), "Sampler set")) return false;
+  }
   for (uint32_t i = 0; i < count && p < end; i++) {
     std::string name = text(); Shader s;
     s.stage = u8(); for (auto &g : s.group) g = u8();
     for (int n = u8(); n--;) { uint8_t x = u8(); s.buffers.push_back({x, u8()}); }
     for (int n = u8(); n--;) { uint8_t x = u8(); s.textures.push_back({x, Kind(u8())}); }
+    if (version > 1) for (int n = u8(); n--;) { Shader::Pair q; q.binding = u8(); q.slot = u8(); q.kind = Kind(u8()); q.sampler = u8(); s.pairs.push_back(q); }
     for (int n = u8(); n--;) { uint8_t x = u8(); s.constants.push_back({x, u8()}); }
     for (int n = u8(); n--;) { std::string k = text(); s.link[k] = u8(); }
     size_t bytes = u32();
@@ -655,12 +661,15 @@ static VkShaderModule module(RvDevice *d, const Shader &s, const Shader *from) {
 static VkDescriptorType typeOf(Kind k) { return k >= RwTex2 && k <= RwTex3 ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE : k == Fetch ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT : VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; }
 static bool layouts(RvPipeline *p) {
   auto *d = p->d; std::vector<VkDescriptorSetLayoutBinding> b;
-  auto add = [&](const Shader *s, uint32_t base, VkShaderStageFlags stage) { if (s) for (auto [slot, kind] : s->textures) b.push_back({slot + (kind == Fetch ? 0 : base), typeOf(kind), 1, stage, nullptr}); };
+  auto add = [&](const Shader *s, uint32_t base, VkShaderStageFlags stage) {
+    if (s) for (auto [slot, kind] : s->textures) b.push_back({slot + (kind == Fetch ? 0 : base), typeOf(kind), 1, stage, nullptr});
+    if (s) for (auto &q : s->pairs) b.push_back({q.binding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, stage, nullptr});
+  };
   add(p->vertex, 0, p->compute ? VK_SHADER_STAGE_COMPUTE_BIT : VK_SHADER_STAGE_VERTEX_BIT); add(p->fragment, 32, VK_SHADER_STAGE_FRAGMENT_BIT);
   VkDescriptorSetLayoutCreateInfo l{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO}; l.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT_KHR; l.bindingCount = uint32_t(b.size()); l.pBindings = b.data();
   if (!check(vkCreateDescriptorSetLayout(d->device, &l, nullptr, &p->set), "Binding layout")) return false;
   VkDescriptorSetLayout sets[] = {p->set, d->samplerLayout}; VkPushConstantRange r{VK_SHADER_STAGE_ALL, 0, 256};
-  VkPipelineLayoutCreateInfo c{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO}; c.setLayoutCount = 2; c.pSetLayouts = sets; c.pushConstantRangeCount = 1; c.pPushConstantRanges = &r;
+  VkPipelineLayoutCreateInfo c{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO}; c.setLayoutCount = d->samplerLayout ? 2 : 1; c.pSetLayouts = sets; c.pushConstantRangeCount = 1; c.pPushConstantRanges = &r;
   return check(vkCreatePipelineLayout(d->device, &c, nullptr, &p->layout), "Pipeline layout");
 }
 extern "C" RvPipeline *rvPipelineCreate(RvDevice *d, const RvPipelineDesc *q) {
@@ -763,7 +772,7 @@ extern "C" void rvRenderPipeline(RvCommands *c, RvPipeline *p) {
   if (c->timing && c->marks.back().name.empty()) c->marks.back().name = p->name + " " + std::to_string(c->size.width) + "x" + std::to_string(c->size.height);
   c->pipeline = p; c->keep(p); c->dirtyBuffers = c->dirtyTextures = true;
   vkCmdBindPipeline(c->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->pipeline);
-  vkCmdBindDescriptorSets(c->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 1, 1, &c->d->samplers, 0, nullptr);
+  if (c->d->samplers) vkCmdBindDescriptorSets(c->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 1, 1, &c->d->samplers, 0, nullptr);
 }
 extern "C" void rvRenderDepth(RvCommands *c, uint32_t compare, bool write) {
   vkCmdSetDepthTestEnable(c->cmd, compare != 7 || write); vkCmdSetDepthWriteEnable(c->cmd, write); vkCmdSetDepthCompareOp(c->cmd, compareOf(compare));
@@ -811,11 +820,18 @@ static bool flush(RvCommands *c) {
     c->dirtyBuffers = false;
   }
   if (c->dirtyTextures) {
-    VkDescriptorImageInfo info[40]; VkWriteDescriptorSet w[40]; uint32_t n = 0;
+    VkDescriptorImageInfo info[64]; VkWriteDescriptorSet w[64]; uint32_t n = 0;
     auto add = [&](const Shader *s, int stage, uint32_t base) {
+      auto at = [&](uint8_t slot, Kind kind) {
+        RvTexture *t = c->slots[stage].textures[slot]; if (suits(t, kind)) return t;
+        if (t) LOG("Texture %d does not suit kind %d", slot, kind); return c->d->blanks[kind];
+      };
+      if (s) for (auto &q : s->pairs) {
+        RvTexture *t = at(q.slot, q.kind); info[n] = {c->d->made[q.sampler], t->view, t->rest};
+        w[n] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}; w[n].dstBinding = q.binding; w[n].descriptorCount = 1; w[n].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER; w[n].pImageInfo = &info[n]; n++;
+      }
       if (s) for (auto [slot, kind] : s->textures) {
-        RvTexture *t = kind == Fetch ? c->color0 : c->slots[stage].textures[slot];
-        if (kind != Fetch && !suits(t, kind)) { if (t) LOG("Texture %d does not suit kind %d", slot, kind); t = c->d->blanks[kind]; }
+        RvTexture *t = kind == Fetch ? c->color0 : at(slot, kind);
         bool store = typeOf(kind) == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
         info[n] = {VK_NULL_HANDLE, store ? t->storage : t->view, store ? VK_IMAGE_LAYOUT_GENERAL : t->rest};
         w[n] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET}; w[n].dstBinding = slot + (kind == Fetch ? 0 : base); w[n].descriptorCount = 1; w[n].descriptorType = typeOf(kind); w[n].pImageInfo = &info[n]; n++;
@@ -847,7 +863,7 @@ extern "C" void rvComputeBegin(RvCommands *c) { resetEncoder(c); memoryBarrier(c
 extern "C" void rvComputePipeline(RvCommands *c, RvPipeline *p) {
   if (c->timing && c->marks.back().name.empty()) c->marks.back().name = p->name;
   c->pipeline = p; c->keep(p); c->dirtyBuffers = c->dirtyTextures = true; vkCmdBindPipeline(c->cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p->pipeline);
-  vkCmdBindDescriptorSets(c->cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p->layout, 1, 1, &c->d->samplers, 0, nullptr);
+  if (c->d->samplers) vkCmdBindDescriptorSets(c->cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p->layout, 1, 1, &c->d->samplers, 0, nullptr);
 }
 extern "C" void rvDispatch(RvCommands *c, uint32_t x, uint32_t y, uint32_t z) {
   if (!flush(c)) return;

@@ -54,7 +54,9 @@ import RvGPU
     ReverieFonts.directory = ReverieFolders.assets.appendingPathComponent("fonts", isDirectory: true); ReverieShelf.open([Self.package])
     do {
       try FileManager.default.createDirectory(at: ReverieFolders.support, withIntermediateDirectories: true)
-      let shaders = try Data(contentsOf: ReverieFolders.assets.appendingPathComponent("shaders.bin"), options: .mappedIfSafe)
+      // The app puts older shaders here when the driver crashed on the new ones.
+      let older = ReverieFolders.assets.appendingPathComponent("shaders-use.bin"), safe = FileManager.default.fileExists(atPath: older.path); if safe { NSLog("Using the shaders of an earlier version") }
+      let shaders = try Data(contentsOf: safe ? older : ReverieFolders.assets.appendingPathComponent("shaders.bin"), options: .mappedIfSafe)
       guard ReverieGPU.start(shaders: shaders, cache: ReverieFolders.support.appendingPathComponent("pipelines.cache").path, validate: validate), let d = MTLCreateSystemDefaultDevice() else { return "Vulkan: " + (ReverieGPU.failure ?? "no device") }
       NSLog("Reverie on %@", d.name)
     } catch { return error.localizedDescription }

@@ -55,7 +55,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private lateinit var models: ModelsView
     private val vibrator by lazy { getSystemService(VibratorManager::class.java) }
     private var started = false; private var visible = false; private var playing = false; private var keys = 0; private var stickX = 0f; private var stickY = 0f
-    private var fold = FloatArray(4)
+    private var fold = FloatArray(4); private var older = false
     private val folds by lazy { WindowInfoTrackerCallbackAdapter(WindowInfoTracker.getOrCreate(this)) }
     private val foldListener = Consumer<WindowLayoutInfo> { info ->
         val f = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull { it.isSeparating }?.bounds
@@ -74,7 +74,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         home.say("Getting ready…")
         thread {
-            val result = runCatching { Triple(Files.unpack(this), Files.certificates(this), Files.support(this).apply { mkdirs() }) }
+            val result = runCatching { Triple(Files.unpack(this).also { a -> runCatching { older = Files.choose(this, a) } }, Files.certificates(this), Files.support(this).apply { mkdirs() }) }
             runOnUiThread {
                 result.onFailure { home.fail("Couldn’t unpack the app: ${it.message}") }.onSuccess { (assets, certificates, support) -> begin(assets, certificates, support) }
             }
@@ -83,7 +83,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
     private fun begin(assets: File, certificates: File, support: File) {
         val bad = Game.start(support.path, assets.path, cacheDir.path, certificates.path, Files.log(this).path, BuildConfig.VERSION_NAME)
         if (bad != null) { home.fail("This phone’s graphics can’t run Reverie. $bad"); return }
-        started = true; Game.active(visible); pace(); power.addThermalStatusListener(mainExecutor, heat); val h = screen.holder; if (h.surface.isValid) surfaceChanged(h, 0, screen.width, screen.height); edges(); ask("status")
+        started = true; Game.active(visible); pace(); power.addThermalStatusListener(mainExecutor, heat); val h = screen.holder; if (h.surface.isValid) surfaceChanged(h, 0, screen.width, screen.height); edges(); ask("status"); if (older) home.note("The graphics of this version crashed on this phone, so the ones from before are in use. Please share the log.")
     }
 
     // The loop
@@ -137,8 +137,10 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
         // The first start prepares many shaders and holds the screen still, so say so before it begins.
         if (playing) return; playing = true; home.say("Opening the game…"); hideBars(); awake(true)
         screen.postDelayed({ ask("play"); home.visibility = View.GONE; home.say(""); screen.requestFocus() }, 80)
+        screen.removeCallbacks(proven); screen.postDelayed(proven, 60_000)
     }
-    private fun leave() { ask("leave"); playing = false; home.visibility = View.VISIBLE; Game.sound(false); awake(false); window.insetsController?.show(WindowInsets.Type.systemBars()); ask("status") }
+    private val proven = Runnable { if (playing && visible) thread { runCatching { Files.worked(this) } } }
+    private fun leave() { screen.removeCallbacks(proven); ask("leave"); playing = false; home.visibility = View.VISIBLE; Game.sound(false); awake(false); window.insetsController?.show(WindowInsets.Type.systemBars()); ask("status") }
     private fun back() { if (playing) leave() else if (models.visibility == View.VISIBLE) models.back() else finish() }
 
     // Light check: one picture with the same place drawn in six ways, for finding faults in the light on this phone.

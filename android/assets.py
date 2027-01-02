@@ -22,7 +22,9 @@ def picture(job):
 
 def main():
     ios, shaders, out = map(Path, sys.argv[1:4]); out.mkdir(parents=True, exist_ok=True)
-    shutil.copy(shaders, out / "shaders.bin"); shutil.copytree(HERE / "fonts", out / "fonts", dirs_exist_ok=True)
+    shutil.copy(shaders, out / "shaders.bin"); plain = shaders.with_name("shaders-plain.bin")
+    if plain.exists(): shutil.copy(plain, out)
+    shutil.copytree(HERE / "fonts", out / "fonts", dirs_exist_ok=True)
     notes = out / "licenses"; notes.mkdir(exist_ok=True); root = ios.resolve().parent
     for f in [root / "LICENSING.md", root / "THIRD_PARTY_NOTICES.md", HERE / "NOTICES.md", root / "notices/draco-Apache-2.0.txt", *sorted((root / "LICENSES").iterdir())]: shutil.copy(f, notes)
     if len(sys.argv) > 4:

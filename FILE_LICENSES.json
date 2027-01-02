@@ -19,7 +19,7 @@
     },
     ".github/workflows/android.yml": {
       "license": "MIT",
-      "sha256": "d6b8c8ad794a8e27d60ac6d5068bf3b3973b2a51ce86aa48b207389ff8ac9fe2",
+      "sha256": "33b5dcbd0d18cf461b693d5111ef8fe50b96a9d48939c1959195da2ad6bf8cfd",
       "source": ".github/workflows/android.yml"
     },
     ".github/workflows/source.yml": {
@@ -104,7 +104,7 @@
     },
     "android/README.md": {
       "license": "MIT",
-      "sha256": "9fadc7e88de7fd32b0aa077acab6727c2d0fed6dbdb7e5d3e1cb88ccd4bb1941",
+      "sha256": "cbe9432290f0e0cc072923fbc059954b095d40ce3d4b04c98d8dd982ca65cb28",
       "source": "android/README.md"
     },
     "android/app/build.gradle.kts": {
@@ -129,7 +129,7 @@
     },
     "android/app/src/main/java/io/github/garrietta/reverie/Files.kt": {
       "license": "MIT",
-      "sha256": "9c3caf569ef789a6a0abd849cde9ab6fd9941ddefc64d55201b5067024cdb92f",
+      "sha256": "668421026a2ba63e01c1dbc7eddc0ec87a1991ebd82a667c284a5ebcd354cb4e",
       "source": "android/app/src/main/java/io/github/garrietta/reverie/Files.kt"
     },
     "android/app/src/main/java/io/github/garrietta/reverie/Game.kt": {
@@ -144,7 +144,7 @@
     },
     "android/app/src/main/java/io/github/garrietta/reverie/MainActivity.kt": {
       "license": "MIT",
-      "sha256": "d8ddd6417392639708eb97d2795067532f064d019508c050419024f7217a73d0",
+      "sha256": "618d942e04db120148d15131fb8faf003492ce67be9bc0b1620a35b54102c7d8",
       "source": "android/app/src/main/java/io/github/garrietta/reverie/MainActivity.kt"
     },
     "android/app/src/main/java/io/github/garrietta/reverie/ModelsView.kt": {
@@ -179,7 +179,7 @@
     },
     "android/assets.py": {
       "license": "MIT",
-      "sha256": "97c6fcb4cf9cb2cac96e7adc9a58f9a7e092834de5e939d1b24c7c1281d02976",
+      "sha256": "b621017d5249cc03d9e07c62ba6ed114c9309dcc6ef2e8418be1554e59a52d94",
       "source": "android/assets.py"
     },
     "android/build.gradle.kts": {
@@ -344,7 +344,7 @@
     },
     "android/gpu/gpu.cpp": {
       "license": "MIT",
-      "sha256": "472100a57ec4732680961c807eb39a1b104992047978398aafe0f07a83a7f34f",
+      "sha256": "bb31df27a1e17e45a5d9cc33478e0bdb31f25bc7f7d817056a537e8855116bbe",
       "source": "android/gpu/gpu.cpp"
     },
     "android/gpu/include/gpu.h": {
@@ -359,7 +359,7 @@
     },
     "android/gpu/test/pipelines.cpp": {
       "license": "MIT",
-      "sha256": "3b80666d6c02cd9d3c1626334c7f8724cafeda05e4f9f2201f771845dff4994d",
+      "sha256": "83e6c86b76b72ba4f55032d017d4bd293efa6098e2292b54d41c841c52b4ee9f",
       "source": "android/gpu/test/pipelines.cpp"
     },
     "android/gradle.properties": {
@@ -434,7 +434,7 @@
     },
     "android/shaders/build.py": {
       "license": "MIT",
-      "sha256": "63ae9df2efeff99fabb39dc3a34ae8e406cdb17e14d2b576f8e82f59b931bd69",
+      "sha256": "22e18a0bd2b709bc3c2f5d23785ebfa4dd6384a9536000a0111f12f48a2dfc47",
       "source": "android/shaders/build.py"
     },
     "android/shaders/compositor.metal": {
@@ -449,12 +449,12 @@
     },
     "android/shaders/patches.json": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "0cf34e23f0eec3034123616221743425d7bfb6502d752b89f7f349c8ccb97e76",
+      "sha256": "5aae804e62eab0ba4422999a31a238865289671f7a9636c1837f921be9598342",
       "source": "android/shaders/patches.json"
     },
     "android/shaders/prelude.slang": {
       "license": "MIT",
-      "sha256": "61f430d5b07260967564fae7a4e5fa30cad3ee8e72abaac25f4a7bf1f6b0d6cb",
+      "sha256": "f15506f0e09608f532593b7242b0277f95948ffa396c15d8fe85b0f8e05f6ba2",
       "source": "android/shaders/prelude.slang"
     },
     "android/shaders/slangc.py": {
@@ -474,7 +474,7 @@
     },
     "android/swift/Check/main.swift": {
       "license": "MIT",
-      "sha256": "73c11f587c81d3fedeab08d047028a35d1717f3bd29d5a502f29e840a2de0d92",
+      "sha256": "1aaf5148822793a0a2593ef6cfadfc7e0087152312b2cf3881e1c443dea88243",
       "source": "android/swift/Check/main.swift"
     },
     "android/swift/Check/samples.py": {
@@ -499,7 +499,7 @@
     },
     "android/swift/Game/Light.swift": {
       "license": "MIT",
-      "sha256": "1a13db8a623b0cf2318c41508779cb62715f248aa8d5430efdd5b04cbc58b158",
+      "sha256": "321ac3cec872c195012c99609d57ce9b4d8133258a89ac7a54637d74616815e5",
       "source": "android/swift/Game/Light.swift"
     },
     "android/swift/Game/Pad.swift": {
@@ -514,7 +514,7 @@
     },
     "android/swift/Game/Studio.swift": {
       "license": "MIT",
-      "sha256": "50a5af995052aeb23678f0986fd0b00babcafe77ff59ff3d18fc7ed396546fb1",
+      "sha256": "a52cbd1dd25589a6bcf6e47c0967337ae1bb197199e7e918d9f29ae98cf72c73",
       "source": "android/swift/Game/Studio.swift"
     },
     "android/swift/Game/Tailor.swift": {
@@ -524,7 +524,7 @@
     },
     "android/swift/Host/Host.swift": {
       "license": "MIT",
-      "sha256": "b690691f62637e98ec9e1c4683ad2c663519c6890f3309f1bd1c88847ac99c51",
+      "sha256": "3dd221031407f141301c6de625c620a61a0ec21a7b681eff226c82a279a61d7f",
       "source": "android/swift/Host/Host.swift"
     },
     "android/swift/Host/Testing.swift": {
@@ -689,7 +689,7 @@
     },
     "android/swift/prepare.py": {
       "license": "MIT",
-      "sha256": "e1d575d5e35f6b5f2117117807a976fe5a5c8c82d0556903bd9d82c6def649f4",
+      "sha256": "99571f2e130fe3cf1bccf04e9262875f37a973fe2f1515a60419782bc5606a88",
       "source": "android/swift/prepare.py"
     },
     "android/swift/preview.py": {
