@@ -404,7 +404,7 @@
     },
     "android/native/draco_sources.py": {
       "license": "MIT",
-      "sha256": "e17ab89f6a56799c3631b3a4ce6d2823863ea7aff7acc7ae8f8b896c55eb1835",
+      "sha256": "40cae76db28710cebe008ea1a113e364e5a78807b7f5071de7b758e798524d9a",
       "source": "android/native/draco_sources.py"
     },
     "android/native/fetch.sh": {

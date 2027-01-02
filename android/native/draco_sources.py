@@ -12,6 +12,6 @@ import draco
 to = Path(sys.argv[1]).resolve() / "draco"
 if not to.exists():
     draco.CACHE.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory() as temp:
+    with TemporaryDirectory(dir=draco.CACHE) as temp:
         work = Path(temp); draco.sources(draco.release(work), work); shutil.copytree(work / "draco", to.with_name("draco.part") / "draco", dirs_exist_ok=True)
     to.with_name("draco.part").rename(to)
